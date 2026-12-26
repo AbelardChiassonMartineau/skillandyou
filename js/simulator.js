@@ -132,6 +132,91 @@ window.SYSimulator = (function () {
     }
   };
 
+  /* ---------- Poste PC de marque (vue première personne) ---------- */
+  // Texture d'écran générée : helpers visuel « Skill & You » dans la 3D
+  function makeScreenTexture() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 288;
+    const ctx = canvas.getContext('2d');
+    const grad = ctx.createLinearGradient(0, 0, 512, 288);
+    grad.addColorStop(0, '#0b1120');
+    grad.addColorStop(1, '#1e1b4b');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 512, 288);
+    ctx.fillStyle = '#818cf8';
+    ctx.fillRect(0, 238, 512, 6); // liseré accent marque
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#e5e7eb';
+    ctx.font = 'bold 54px Arial';
+    ctx.fillText('Skill & You', 256, 130);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '28px Arial';
+    ctx.fillText('Simulateur 3D', 256, 182);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  // Bureau latéral avec écran PC, clavier et souris, face à l'apprenant
+  function addWorkstation(scene) {
+    const g = new THREE.Group();
+    addBox(g, 1.5, 0.08, 0.95, 0, 0.75, 0, 0x475569); // plateau du bureau
+    [[-0.65, -0.4], [0.65, -0.4], [-0.65, 0.4], [0.65, 0.4]].forEach(function (p) {
+      addBox(g, 0.08, 0.75, 0.08, p[0], 0.375, p[1], 0x334155); // pieds
+    });
+    addBox(g, 0.3, 0.03, 0.2, 0, 0.8, -0.15, 0x1e293b); // socle écran
+    const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.3, 16), material(0x334155));
+    stand.position.set(0, 0.95, -0.15);
+    g.add(stand);
+    addBox(g, 1.0, 0.6, 0.05, 0, 1.35, -0.15, 0x0f172a); // châssis écran
+    const screen = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.92, 0.52),
+      new THREE.MeshBasicMaterial({ map: makeScreenTexture() })
+    );
+    screen.position.set(0, 1.35, -0.122);
+    g.add(screen);
+    addBox(g, 0.62, 0.03, 0.22, 0, 0.8, 0.25, 0x1e293b); // clavier
+    const mouse = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 16), material(0x1e293b));
+    mouse.position.set(0.45, 0.81, 0.25);
+    mouse.scale.set(1, 0.6, 1.4);
+    g.add(mouse);
+    g.position.set(-2.0, 0, -0.8);
+    g.rotation.y = 0.45; // orienté vers le centre de la scène
+    scene.add(g);
+  }
+
+  /* ---------- Points de vue : première personne / orbite ---------- */
+  const FP_VIEWS = {
+    panel: { pos: [0.2, 1.55, 2.7], target: [0, 1.35, -0.3] },
+    outlet: { pos: [0.2, 1.5, 2.4], target: [0, 1.35, -0.3] },
+    engine: { pos: [0.2, 1.75, 3.1], target: [0, 0.8, 0] },
+    wheel: { pos: [0.2, 1.7, 3.2], target: [0, 1.0, 0] },
+    table: { pos: [0.2, 1.5, 2.0], target: [0, 0.25, 0.2] },
+    vanity: { pos: [0.2, 1.5, 1.9], target: [0, 0.4, 0] }
+  };
+
+  function applyView(inst, mode) {
+    inst.viewMode = mode;
+    if (mode === 'fp') {
+      inst.controls.enabled = false;
+      const v = FP_VIEWS[inst.config.backdrop] || FP_VIEWS.table;
+      inst.fpBase = new THREE.Vector3().fromArray(v.pos);
+      inst.fpTarget = new THREE.Vector3().fromArray(v.target);
+      inst.camera.position.copy(inst.fpBase);
+      inst.camera.lookAt(inst.fpTarget);
+    } else {
+      inst.controls.enabled = true;
+      inst.camera.position.fromArray(inst.config.camera || [3.5, 3, 4.5]);
+      const isTable = inst.config.backdrop === 'table' || inst.config.backdrop === 'vanity';
+      inst.controls.target.fromArray(isTable ? [0, 0.3, 0.3] : [0, 1, 0]);
+      inst.controls.update();
+    }
+    if (inst.hud.viewBtn) {
+      inst.hud.viewBtn.textContent = mode === 'fp' ? '🎥 Vue orbite' : '👤 Vue 1ère pers.';
+    }
+  }
+
   /* ---------- Instance de simulateur ---------- */
   function createInstance(container, config, options, callbacks) {
     const inst = {
@@ -150,6 +235,9 @@ window.SYSimulator = (function () {
       dragging: null,          // fil en cours de glisser-déposer
       dragPlane: new THREE.Plane(),
       downPos: null, moved: false,
+      viewMode: 'fp',          // 'fp' = première personne (défaut), 'orbit' = orbitale
+      fpBase: null, fpTarget: null,
+      mouseNDC: new THREE.Vector2(),
       hintTargets: [],
       rafId: null,
       hud: {},
@@ -161,6 +249,7 @@ window.SYSimulator = (function () {
 
     inst.scene = new THREE.Scene();
     inst.scene.background = new THREE.Color(0x0b1120);
+    inst.scene.fog = new THREE.Fog(0x0b1120, 14, 32);
 
     inst.camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 100);
     inst.camera.position.fromArray(config.camera || [3.5, 3, 4.5]);
@@ -168,6 +257,12 @@ window.SYSimulator = (function () {
     inst.renderer = new THREE.WebGLRenderer({ antialias: true });
     inst.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     inst.renderer.setSize(width, height);
+    // Rendu improved : encodage sRGB, tone mapping ACES et ombres douces
+    inst.renderer.outputEncoding = THREE.sRGBEncoding;
+    inst.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    inst.renderer.toneMappingExposure = 1.1;
+    inst.renderer.shadowMap.enabled = true;
+    inst.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(inst.renderer.domElement);
 
     inst.controls = new THREE.OrbitControls(inst.camera, inst.renderer.domElement);
@@ -176,23 +271,47 @@ window.SYSimulator = (function () {
     inst.controls.enableDamping = true;
     inst.controls.update();
 
-    // Lumières
-    inst.scene.add(new THREE.AmbientLight(0xffffff, 0.75));
-    const key = new THREE.DirectionalLight(0xffffff, 0.85);
-    key.position.set(5, 8, 5);
+    // Lumières : hémisphérique + clé avec ombres douces + remplissage
+    inst.scene.add(new THREE.HemisphereLight(0xbfd4ff, 0x334155, 0.55));
+    inst.scene.add(new THREE.AmbientLight(0xffffff, 0.25));
+    const key = new THREE.DirectionalLight(0xffffff, 0.9);
+    key.position.set(4, 8, 4);
+    key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.camera.left = -6;
+    key.shadow.camera.right = 6;
+    key.shadow.camera.top = 6;
+    key.shadow.camera.bottom = -6;
+    key.shadow.camera.near = 0.5;
+    key.shadow.camera.far = 25;
+    key.shadow.bias = -0.0004;
     inst.scene.add(key);
     const fill = new THREE.DirectionalLight(0x94a3b8, 0.35);
     fill.position.set(-5, 4, -5);
     inst.scene.add(fill);
 
+    // Sol recevant les ombres douces
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.22 }));
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = -0.02;
+    ground.receiveShadow = true;
+    inst.scene.add(ground);
+
     // Décor + objets interactifs
     (Backdrops[config.backdrop] || Backdrops.table)(inst.scene);
     if (config.type === 'wires') buildWires(inst); else buildSequence(inst);
+    addWorkstation(inst.scene); // poste PC Skill & You devant l'apprenant
+
+    // Ombres portées sur tous les meshes
+    inst.scene.traverse(function (o) {
+      if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
+    });
 
     buildHud(inst);
     updateHud(inst);
     setupHints(inst);
     bindEvents(inst);
+    applyView(inst, 'fp'); // vue première personne par défaut
     animate(inst);
     return inst;
   }
@@ -280,14 +399,16 @@ window.SYSimulator = (function () {
     const toolbar = document.createElement('div');
     toolbar.className = 'sim-toolbar';
     toolbar.innerHTML =
+      '<button class="btn btn-sm" data-act="view" title="Basculer vue première personne / orbite">👤 Vue 1ère pers.</button>' +
       '<button class="btn btn-sm" data-act="recenter" title="Recentrer la caméra">🎥 Recentrer</button>' +
       '<button class="btn btn-sm" data-act="replay" title="Recommencer l\'exercice">↻ Rejouer</button>';
     inst.container.appendChild(toolbar);
+    inst.hud.viewBtn = toolbar.querySelector('[data-act="view"]');
+    inst.hud.viewBtn.addEventListener('click', function () {
+      applyView(inst, inst.viewMode === 'fp' ? 'orbit' : 'fp');
+    });
     toolbar.querySelector('[data-act="recenter"]').addEventListener('click', function () {
-      inst.camera.position.fromArray(inst.config.camera || [3.5, 3, 4.5]);
-      const isTable = inst.config.backdrop === 'table' || inst.config.backdrop === 'vanity';
-      inst.controls.target.fromArray(isTable ? [0, 0.3, 0.3] : [0, 1, 0]);
-      inst.controls.update();
+      applyView(inst, inst.viewMode);
     });
     toolbar.querySelector('[data-act="replay"]').addEventListener('click', function () {
       if (inst.callbacks.onReplay) inst.callbacks.onReplay();
@@ -479,6 +600,14 @@ window.SYSimulator = (function () {
     };
 
     inst.onMove = function (e) {
+      // Suivi du pointeur pour le léger parallaxe en vue première personne
+      const rect = inst.renderer.domElement.getBoundingClientRect();
+      const inside = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
+      if (inside) {
+        inst.mouseNDC.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+      } else {
+        inst.mouseNDC.set(0, 0);
+      }
       if (inst.downPos) {
         const dx = e.clientX - inst.downPos.x;
         const dy = e.clientY - inst.downPos.y;
@@ -498,7 +627,7 @@ window.SYSimulator = (function () {
       if (inst.config.type === 'wires' && inst.dragging) {
         const wire = inst.dragging;
         inst.dragging = null;
-        inst.controls.enabled = true;
+        inst.controls.enabled = inst.viewMode === 'orbit';
         setPointer(inst, e);
         const hits = inst.raycaster.intersectObjects(inst.terminals.map(function (t) { return t.mesh; }), false);
         const expected = inst.config.sequence[inst.currentStep];
@@ -578,7 +707,16 @@ window.SYSimulator = (function () {
   function animate(inst) {
     if (inst.disposed) return;
     inst.rafId = requestAnimationFrame(function () { animate(inst); });
-    inst.controls.update();
+    if (inst.viewMode === 'orbit') {
+      inst.controls.update();
+    } else if (!inst.dragging && inst.fpBase) {
+      // Léger parallaxe « tête » en vue première personne
+      const tx = inst.fpBase.x + inst.mouseNDC.x * 0.18;
+      const ty = inst.fpBase.y + inst.mouseNDC.y * 0.1;
+      inst.camera.position.x += (tx - inst.camera.position.x) * 0.08;
+      inst.camera.position.y += (ty - inst.camera.position.y) * 0.08;
+      inst.camera.lookAt(inst.fpTarget);
+    }
 
     // Pulsation des halos d'aide
     if (inst.hintTargets.length) {

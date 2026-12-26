@@ -304,7 +304,7 @@
     let html = '<div class="sim-layout">';
     // Panneau d'instructions
     html += '<div class="card sim-instructions"><h3 style="margin-top:0">' + sc.title + '</h3>';
-    html += '<p class="muted" style="font-size:13px">Caméra orbitale : glissez pour tourner, molette pour zoomer. ' +
+    html += '<p class="muted" style="font-size:13px">Vue première personne par défaut (avec parallaxe) ou orbitale via le bouton 🎥. ' +
       (sc.type === 'wires' ? 'Glissez chaque fil sur sa borne dans le bon ordre.' : 'Cliquez sur les composants dans le bon ordre.') + '</p>';
 
     if (sc.type === 'wires') {

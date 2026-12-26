@@ -17,6 +17,9 @@ Plateforme d'apprentissage interactive : cours théoriques visuels, **simulateur
 
 Moteur générique (`js/simulator.js`, Three.js r128 via CDN) avec deux mécaniques data-driven (`js/data.js`) :
 
+- **Rendu amélioré** : ombres douces PCFSoft, tone mapping ACES, encodage sRGB, lumière hémisphérique et sol recevant les ombres.
+- **Vue première personne par défaut** (avec parallaxe de tête) et **poste PC Skill & You** devant l'apprenant (bureau, écran de marque généré, clavier, souris) ; bascule possible vers la **vue orbitale** via le bouton 🎥.
+
 - **`wires`** : glisser-déposer de fils colorés sur les bornes correspondantes, dans l'ordre (ex. câblage d'un disjoncteur différentiel, installation d'une prise connectée).
 - **`sequence`** : clics séquentiels sur les composants 3D dans le bon ordre (ex. démontage d'un filtre à huile, tempérage du chocolat avec jauge de température).
 
