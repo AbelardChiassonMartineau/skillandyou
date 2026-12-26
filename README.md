@@ -26,6 +26,9 @@ Moteur générique (`js/simulator.js`, Three.js r128 via CDN) avec deux mécaniq
 - **Environnement « atelier PC »** : pièce avec posters muraux, bureau en bois, moniteur avec papier peint galaxie, clavier et souris, et **tour PC ouverte** avec composants (carte mère, ventirad + ventilateur, barrettes RAM, carte graphique, alimentation, câbles).
 - **Interface de jeu** dans le canevas : bouton **Exit**, badges **NIVEAU / score**, panneau **Objectifs** avec cases vertes (faites) / rouges (en cours), **barre d'actions numérotée** et **statut PC** (En cours → Terminé).
 - **Style jeu de simulation** : ventilateurs animés (CPU, GPU, boîtier), câbles gainés le long de courbes (`TubeGeometry`), lumières d'ambiance RGB, ombres douces et tone mapping ACES.
+- **Post-traitements** : ambient occlusion (SSAO) et bloom sur les écrans/LEDs émissifs, correction gamma, avec **fallback rendu direct** si les modules sont indisponibles.
+- **Détails réalistes** : textures bois procédurales (bureau, sol), clavier à touches individuelles, souris avec molette, lampe de bureau avec spot, LEDs de carte mère.
+- **Animations fluides** : pose des câbles et déplacement des composants en tween easeOutCubic.
 
 - **`wires`** : glisser-déposer de câbles/fils sur les connecteurs correspondants, dans l'ordre (ex. câblage de l'alimentation d'un PC : ATX 24 pins, CPU 8 pins, SATA).
 - **`sequence`** : clics séquentiels sur les composants 3D dans le bon ordre (ex. installation d'une carte graphique PCIe, démontage d'un filtre à huile, tempérage du chocolat avec jauge de température).

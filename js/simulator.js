@@ -195,9 +195,34 @@ window.SYSimulator = (function () {
     return tex;
   }
 
+  // Texture bois procédurale (veines) pour le bureau et le sol
+  function makeWoodTexture(baseColor, repeatX, repeatY) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = baseColor;
+    ctx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 70; i++) { // veines du bois
+      const y = Math.random() * 256;
+      ctx.strokeStyle = 'rgba(0,0,0,' + (0.04 + Math.random() * 0.08) + ')';
+      ctx.lineWidth = 0.5 + Math.random() * 1.5;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.bezierCurveTo(64, y + (Math.random() - 0.5) * 8, 192, y + (Math.random() - 0.5) * 8, 256, y);
+      ctx.stroke();
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(repeatX || 1, repeatY || 1);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
   // Pièce : sol bois, murs, plinthes et posters
   function buildRoom(scene) {
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), material(0x6d4c41, { roughness: 0.9 }));
+    const floorTex = makeWoodTexture('#6d4c41', 4, 4);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.9 }));
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = -0.75;
     floor.receiveShadow = true;
@@ -215,7 +240,10 @@ window.SYSimulator = (function () {
 
   // Bureau en bois avec moniteur (papier peint galaxie), clavier et souris
   function buildDeskSetup(scene) {
-    addBox(scene, 4.8, 0.08, 2.4, 0, -0.04, 0.4, 0x8d6e63); // plateau en bois
+    const deskTex = makeWoodTexture('#8d6e63', 2, 1);
+    const desktop = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.08, 2.4), new THREE.MeshStandardMaterial({ map: deskTex, roughness: 0.75 }));
+    desktop.position.set(0, -0.04, 0.4);
+    scene.add(desktop); // plateau en bois texturé
     [[-2.25, -0.65], [2.25, -0.65], [-2.25, 1.45], [2.25, 1.45]].forEach(function (p) {
       addBox(scene, 0.1, 0.75, 0.1, p[0], -0.375, p[1], 0x5d4037); // pieds
     });
@@ -229,11 +257,34 @@ window.SYSimulator = (function () {
     );
     screen.position.set(-1.75, 0.65, -0.522);
     scene.add(screen);
-    addBox(scene, 0.65, 0.03, 0.22, -1.75, 0.02, 0.35, 0x1e293b); // clavier
+    // Clavier détaillé : base + rangées de touches individuelles
+    addBox(scene, 0.65, 0.03, 0.22, -1.75, 0.02, 0.35, 0x1e293b);
+    for (let r = 0; r < 5; r++) {
+      for (let c = 0; c < 14; c++) {
+        addBox(scene, 0.034, 0.012, 0.03, -2.02 + c * 0.042, 0.041, 0.27 + r * 0.038, 0x334155);
+      }
+    }
+    // Souris avec molette
     const mouse = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 16), material(0x1e293b));
     mouse.position.set(-1.05, 0.03, 0.35);
     mouse.scale.set(1, 0.6, 1.4);
     scene.add(mouse);
+    addBox(scene, 0.012, 0.01, 0.03, -1.05, 0.062, 0.32, 0x64748b);
+    // Lampe de bureau avec spot chaud
+    addBox(scene, 0.18, 0.03, 0.18, -2.2, 0.015, -0.2, 0x1e293b);
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.5, 12), material(0x334155));
+    arm.position.set(-2.2, 0.27, -0.2);
+    arm.rotation.z = 0.25;
+    scene.add(arm);
+    const head = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.18, 20, 1, true), material(0x334155, { side: THREE.DoubleSide }));
+    head.position.set(-2.05, 0.55, -0.2);
+    head.rotation.x = 0.6;
+    scene.add(head);
+    const spot = new THREE.SpotLight(0xffd9a0, 0.6, 6, 0.7, 0.5, 1);
+    spot.position.set(-2.05, 0.5, -0.2);
+    spot.target.position.set(0, 0, 0.3);
+    scene.add(spot);
+    scene.add(spot.target);
   }
 
   // Ventilateur stylisé : moyeu + pales dans un groupe rotatif (animation jeu vidéo)
@@ -289,6 +340,12 @@ window.SYSimulator = (function () {
     // Barrettes RAM
     addBox(g, 0.04, 0.35, 0.08, -0.2, 0.75, -0.25, 0x7c3aed);
     addBox(g, 0.04, 0.35, 0.08, -0.13, 0.75, -0.25, 0x7c3aed);
+    // LEDs de carte mère émissives (révélées par le bloom)
+    [[1.0, 0x22c55e], [0.95, 0x6366f1], [0.9, 0xf59e0b]].forEach(function (p) {
+      const led = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.02, 0.01), new THREE.MeshBasicMaterial({ color: p[1] }));
+      led.position.set(0.25, p[0], -0.27);
+      g.add(led);
+    });
     // Carte graphique avec double ventilateur animé
     if (withGpu) {
       addBox(g, 0.5, 0.12, 0.25, 0.05, 0.45, -0.1, 0x111827);
@@ -298,6 +355,7 @@ window.SYSimulator = (function () {
         g.add(fan);
         if (fans) fans.push(fan);
       });
+      addBox(g, 0.05, 0.2, 0.06, 0.32, 0.45, -0.45, 0xcbd5e1); // bride GPU
     }
     // Alimentation + disque dur
     addBox(g, 0.5, 0.25, 0.4, 0, 0.18, -0.2, 0x0f172a);
@@ -343,6 +401,29 @@ window.SYSimulator = (function () {
     }
   }
 
+  /* ---------- Post-traitements : ambient occlusion + bloom ---------- */
+  function setupComposer(inst, width, height) {
+    inst.composer = null;
+    if (typeof THREE.EffectComposer === 'undefined' || typeof THREE.SSAOPass === 'undefined' || typeof THREE.UnrealBloomPass === 'undefined') return;
+    try {
+      const composer = new THREE.EffectComposer(inst.renderer);
+      composer.addPass(new THREE.RenderPass(inst.scene, inst.camera));
+      const ssao = new THREE.SSAOPass(inst.scene, inst.camera, width, height);
+      ssao.kernelRadius = 8;
+      ssao.minDistance = 0.001;
+      ssao.maxDistance = 0.1;
+      composer.addPass(ssao);
+      const bloom = new THREE.UnrealBloomPass(new THREE.Vector2(width, height), 0.35, 0.5, 0.85);
+      composer.addPass(bloom);
+      if (typeof THREE.GammaCorrectionShader !== 'undefined') {
+        composer.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader));
+      }
+      inst.composer = composer;
+    } catch (e) {
+      inst.composer = null; // fallback : rendu direct
+    }
+  }
+
   /* ---------- Instance de simulateur ---------- */
   function createInstance(container, config, options, callbacks) {
     const inst = {
@@ -364,6 +445,8 @@ window.SYSimulator = (function () {
       viewMode: 'fp',          // 'fp' = première personne (défaut), 'orbit' = orbitale
       fpBase: null, fpTarget: null,
       mouseNDC: new THREE.Vector2(),
+      composer: null,          // post-traitements (SSAO + bloom) si disponibles
+      tweens: [],              // animations fluides de déplacement
       hintTargets: [],
       rafId: null,
       hud: {},
@@ -448,6 +531,7 @@ window.SYSimulator = (function () {
     setupHints(inst);
     bindEvents(inst);
     applyView(inst, 'fp'); // vue première personne par défaut
+    setupComposer(inst, width, height);
     animate(inst);
     return inst;
   }
@@ -541,7 +625,7 @@ window.SYSimulator = (function () {
     // Panneau d'objectifs style jeu : cases vertes (faites) / rouges (en cours)
     const objectives = document.createElement('div');
     objectives.className = 'game-objectives';
-    let objHtml = '<h4>Objectifs :</h4><ul>';
+    let objHtml = '<h4>Objectifs : <span data-hud="objcount"></span></h4><ul>';
     inst.config.steps.forEach(function (s, i) {
       objHtml += '<li data-obj="' + i + '"><span class="obj-box"></span><span>' + s + '</span></li>';
     });
@@ -615,6 +699,8 @@ window.SYSimulator = (function () {
     inst.hud.step.textContent = '📍 Étape ' + Math.min(inst.currentStep + 1, inst.config.steps.length) + '/' + inst.config.steps.length;
     if (inst.hud.money) inst.hud.money.textContent = precision(inst);
     if (inst.hud.objectives) {
+      const counter = inst.hud.objectives.querySelector('[data-hud="objcount"]');
+      counter.textContent = inst.currentStep + '/' + inst.config.steps.length;
       inst.hud.objectives.querySelectorAll('[data-obj]').forEach(function (li, i) {
         li.classList.toggle('done', i < inst.currentStep);
         li.classList.toggle('current', i === inst.currentStep && !inst.finished);
@@ -684,6 +770,11 @@ window.SYSimulator = (function () {
     inst.hintTargets.forEach(function (t) {
       if (t.mesh.material && t.mesh.material.emissive) t.mesh.material.emissive.setHex(0x6366f1);
     });
+  }
+
+  /* ---------- Animation fluide d'un déplacement (easeOutCubic dans la boucle) ---------- */
+  function tweenPosition(inst, obj, target, duration) {
+    inst.tweens.push({ obj: obj, from: obj.position.clone(), to: target.clone(), start: Date.now(), duration: duration || 300 });
   }
 
   /* ---------- Avancement / erreur / fin ---------- */
@@ -833,7 +924,7 @@ window.SYSimulator = (function () {
             expected && expected.wire === wire.data.id && expected.terminal === terminal.data.id;
           if (good) {
             wire.placed = true;
-            wire.group.position.copy(terminal.mesh.position);
+            tweenPosition(inst, wire.group, terminal.mesh.position, 280);
             inst.correct += 1;
             Sound.success();
             flash(inst, true);
@@ -844,10 +935,10 @@ window.SYSimulator = (function () {
             if (terminal && terminal.data.accept !== wire.data.id) reason = 'Ce fil ne va pas sur ' + terminal.data.label + '.';
             else if (terminal) reason = 'Respectez l\'ordre des étapes.';
             registerError(inst, reason);
-            wire.group.position.copy(wire.home); // le fil retourne à sa place
+            tweenPosition(inst, wire.group, wire.home, 250); // le fil retourne à sa place
           }
         } else {
-          wire.group.position.copy(wire.home);
+          tweenPosition(inst, wire.group, wire.home, 250);
         }
         inst.downPos = null;
         return;
@@ -869,9 +960,8 @@ window.SYSimulator = (function () {
               flash(inst, true);
               hudMessage(inst, part.data.label + ' ✓', true);
               if (part.data.movesOnDone) {
-                part.mesh.position.x += part.data.movesOnDone[0];
-                part.mesh.position.y += part.data.movesOnDone[1];
-                part.mesh.position.z += part.data.movesOnDone[2];
+                const m = part.data.movesOnDone;
+                tweenPosition(inst, part.mesh, part.mesh.position.clone().add(new THREE.Vector3(m[0], m[1], m[2])), 350);
               }
               if (part.mesh.material.emissive) part.mesh.material.emissive.setHex(0x16a34a);
               advance(inst);
@@ -891,6 +981,7 @@ window.SYSimulator = (function () {
       inst.camera.aspect = w / h;
       inst.camera.updateProjectionMatrix();
       inst.renderer.setSize(w, h);
+      if (inst.composer) inst.composer.setSize(w, h);
     };
 
     inst.container.addEventListener('pointerdown', inst.onDown, true);
@@ -925,7 +1016,23 @@ window.SYSimulator = (function () {
     // Animation des ventilateurs (style jeu de simulation)
     inst.fans.forEach(function (f) { f.rotation.z += 0.15; });
 
-    inst.renderer.render(inst.scene, inst.camera);
+    // Tweens d'animation douce (pose des câbles, déplacement des composants)
+    const now = Date.now();
+    inst.tweens = inst.tweens.filter(function (tw) {
+      const t = Math.min(1, (now - tw.start) / tw.duration);
+      const e = 1 - Math.pow(1 - t, 3);
+      tw.obj.position.lerpVectors(tw.from, tw.to, e);
+      return t < 1;
+    });
+
+    // Rendu via post-traitements si disponibles, sinon rendu direct
+    try {
+      if (inst.composer) inst.composer.render();
+      else inst.renderer.render(inst.scene, inst.camera);
+    } catch (err) {
+      inst.composer = null;
+      inst.renderer.render(inst.scene, inst.camera);
+    }
 
     // Rafraîchit le chrono ~4 fois/seconde
     if (!inst._lastHud || Date.now() - inst._lastHud > 250) {
@@ -942,6 +1049,7 @@ window.SYSimulator = (function () {
     window.removeEventListener('pointermove', inst.onMove);
     window.removeEventListener('pointerup', inst.onUp);
     window.removeEventListener('resize', inst.onResize);
+    if (inst.composer && inst.composer.dispose) { try { inst.composer.dispose(); } catch (e) { /* ignore */ } }
     if (inst.controls) inst.controls.dispose();
     if (inst.renderer) {
       inst.renderer.dispose();
