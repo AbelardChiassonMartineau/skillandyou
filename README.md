@@ -4,7 +4,7 @@ Plateforme d'apprentissage interactive : cours théoriques visuels, **simulateur
 
 ## Fonctionnalités
 
-- **Catalogue de 4 parcours métiers** (8 modules) : Électricité & Domotique, Mécanique Automobile, Pâtisserie / Cuisine, Soins Esthétiques / Coiffure.
+- **Catalogue de 4 parcours métiers** (8 modules) : Informatique & Électricité, Mécanique Automobile, Pâtisserie / Cuisine, Soins Esthétiques / Coiffure.
 - **Cycle de leçon en 3 étapes** :
   1. Cours théorique structuré (sections, points clés, schéma animé) ;
   2. Simulateur 3D interactif immédiat (caméra orbitale, objets manipulables, feedback visuel et sonore, chronomètre, score de précision) ;
@@ -18,10 +18,12 @@ Plateforme d'apprentissage interactive : cours théoriques visuels, **simulateur
 Moteur générique (`js/simulator.js`, Three.js r128 via CDN) avec deux mécaniques data-driven (`js/data.js`) :
 
 - **Rendu amélioré** : ombres douces PCFSoft, tone mapping ACES, encodage sRGB, lumière hémisphérique et sol recevant les ombres.
-- **Vue première personne par défaut** (avec parallaxe de tête) et **poste PC Skill & You** devant l'apprenant (bureau, écran de marque généré, clavier, souris) ; bascule possible vers la **vue orbitale** via le bouton 🎥.
+- **Vue première personne par défaut** (avec parallaxe de tête) ; bascule possible vers la **vue orbitale** via le bouton 🎥.
+- **Environnement « atelier PC »** : pièce avec posters muraux, bureau en bois, moniteur avec papier peint galaxie, clavier et souris, et **tour PC ouverte** avec composants (carte mère, ventirad + ventilateur, barrettes RAM, carte graphique, alimentation, câbles).
+- **Interface de jeu** dans le canevas : bouton **Exit**, badges **NIVEAU / score**, panneau **Objectifs** avec cases vertes (faites) / rouges (en cours), **barre d'actions numérotée** et **statut PC** (En cours → Terminé).
 
-- **`wires`** : glisser-déposer de fils colorés sur les bornes correspondantes, dans l'ordre (ex. câblage d'un disjoncteur différentiel, installation d'une prise connectée).
-- **`sequence`** : clics séquentiels sur les composants 3D dans le bon ordre (ex. démontage d'un filtre à huile, tempérage du chocolat avec jauge de température).
+- **`wires`** : glisser-déposer de câbles/fils sur les connecteurs correspondants, dans l'ordre (ex. câblage de l'alimentation d'un PC : ATX 24 pins, CPU 8 pins, SATA).
+- **`sequence`** : clics séquentiels sur les composants 3D dans le bon ordre (ex. installation d'une carte graphique PCIe, démontage d'un filtre à huile, tempérage du chocolat avec jauge de température).
 
 Validation d'une répétition : **précision ≥ 80 %**.
 

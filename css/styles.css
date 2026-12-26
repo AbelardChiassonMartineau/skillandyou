@@ -617,3 +617,115 @@ html.dark .hint-note { color: #111827; }
   .week-grid { grid-template-columns: repeat(2, 1fr); }
   #simulator-canvas { height: 420px; }
 }
+
+/* ---------- Interface de jeu du simulateur (style PC Building) ---------- */
+.game-exit {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 6;
+  background: #e2e8f0;
+  color: #0f172a;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 20px;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+}
+.game-exit:hover { background: #ffffff; }
+
+/* chips décalés pour laisser place au bouton Exit */
+.sim-hud { left: 96px; }
+.hud-stats { margin-left: auto; display: flex; gap: 8px; }
+
+/* au-dessus de la barre d'actions */
+.sim-toolbar { bottom: 88px; }
+
+.game-objectives {
+  position: absolute;
+  top: 64px;
+  right: 12px;
+  width: 270px;
+  background: rgba(15, 23, 42, 0.88);
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 12px;
+  padding: 12px 14px;
+  z-index: 5;
+  font-size: 12px;
+  backdrop-filter: blur(4px);
+}
+.game-objectives h4 { margin: 0 0 8px; font-size: 13px; }
+.game-objectives ul { list-style: none; margin: 0; padding: 0; }
+.game-objectives li {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 4px 0;
+  color: #94a3b8;
+  line-height: 1.4;
+}
+.obj-box {
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  margin-top: 2px;
+  border-radius: 3px;
+  background: #475569;
+}
+.game-objectives li.done .obj-box { background: #22c55e; }
+.game-objectives li.done .obj-box::after {
+  content: '✓';
+  color: #052e16;
+  font-size: 10px;
+  display: block;
+  text-align: center;
+  line-height: 12px;
+  font-weight: 800;
+}
+.game-objectives li.current .obj-box { background: #ef4444; }
+.game-objectives li.done { color: #4ade80; }
+.game-objectives li.current { color: #f87171; }
+.game-pc-status {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(148, 163, 184, 0.25);
+}
+.obj-current-text { color: #f87171; font-weight: 700; }
+.obj-done-text { color: #4ade80; font-weight: 700; }
+
+.game-actions {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  z-index: 5;
+}
+.game-action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 10px;
+  padding: 8px 12px;
+  color: #94a3b8;
+  min-width: 82px;
+}
+.game-action-num { font-size: 11px; }
+.game-action-label { font-size: 11px; font-weight: 700; }
+.game-action.active {
+  border-color: #818cf8;
+  color: #e0e7ff;
+  box-shadow: 0 0 0 2px rgba(129, 140, 248, 0.3);
+}
+.game-action.done { border-color: #22c55e; color: #4ade80; }
+
+@media (max-width: 720px) {
+  .game-objectives { display: none; }
+  .game-action { min-width: 60px; padding: 6px 8px; }
+}

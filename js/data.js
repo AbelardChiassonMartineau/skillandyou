@@ -12,99 +12,94 @@ window.SY_DATA = (function () {
   const formations = [
     {
       id: 'electricite',
-      title: 'Électricité & Domotique',
-      icon: '⚡',
+      title: 'Informatique & Électricité',
+      icon: '💻',
       color: '#f59e0b',
-      description: "Câblage de tableaux, prises et équipements connectés en respectant les normes de sécurité.",
+      description: "Montage et câblage de PC : alimentation, carte graphique, prises et équipements connectés.",
       modules: [
         {
           id: 'elec-tableau',
-          title: 'Câbler un disjoncteur différentiel',
+          title: "Câbler l'alimentation d'un PC",
           duration: '25 min',
           level: 'Débutant',
           theory: {
-            intro: "Le disjoncteur différentiel protège les personnes contre les fuites de courant. Savoir le câbler correctement est un geste fondamental en électricité résidentielle.",
+            intro: "L'alimentation d'un PC distribue le courant à tous les composants. Un câblage correct est indispensable pour démarrer la machine sans risque.",
             sections: [
-              { title: 'Rôle du disjoncteur différentiel', text: "Il compare en permanence le courant entrant et sortant du circuit. Une différence supérieure à 30 mA (seuil de sécurité pour les personnes) provoque son ouverture en quelques millisecondes." },
-              { title: 'Code couleur des conducteurs', text: "Phase : rouge (ou marron/noir). Neutre : bleu. Terre : vert/jaune. Ce code est normalisé et doit être respecté pour garantir la sécurité de l'installation." },
-              { title: 'Ordre de câblage', text: "On raccorde toujours la phase en premier sur la borne L, puis le neutre sur la borne N, enfin la terre sur la barrette de terre PE du tableau." }
+              { title: 'Les câbles essentiels', text: "Le câble ATX 24 pins alimente la carte mère, le câble CPU 8 pins alimente le processeur en haut à gauche de la carte mère, et le câble SATA alimente les disques durs et SSD." },
+              { title: 'La clé de polarisation', text: "Chaque connecteur possède une clavette qui ne permet de l'insérer que dans un seul sens. Ne forcez jamais : si le connecteur ne rentre pas, retournez-le." },
+              { title: 'Le clic de validation', text: "Un connecteur bien enfoncé produit un clic net. Tirez légèrement dessus pour vérifier qu'il est bien verrouillé." }
             ],
             keyPoints: [
-              'Toujours couper l\'alimentation avant toute intervention.',
-              'Phase → borne L, Neutre → borne N, Terre → barrette PE.',
-              'Un fil mal serré ou inversé est une cause fréquente de défaut.'
+              'ATX 24 pins → carte mère, CPU 8 pins → socket processeur, SATA → disque dur.',
+              'Ne jamais forcer un connecteur : respecter la clavette de polarisation.',
+              'Vérifier chaque connexion par un léger tiraillement.'
             ],
-            anim: ['Phase → borne L', 'Neutre → borne N', 'Terre → barrette PE']
+            anim: ['Câble ATX 24 pins', 'Câble CPU 8 pins', 'Câble SATA']
           },
           scenario: {
             type: 'wires',
-            backdrop: 'panel',
-            title: 'Simulateur — Tableau électrique',
-            camera: [3.2, 2.6, 4.2],
+            backdrop: 'pc',
+            title: "Simulateur — Câblage d'alimentation PC",
+            camera: [2.2, 1.8, 2.6],
+            actionLabels: ['CÂBLER ATX', 'CÂBLER CPU', 'CÂBLER SATA'],
             steps: [
-              'Raccorder le fil de phase (rouge) sur la borne L du disjoncteur.',
-              'Raccorder le fil de neutre (bleu) sur la borne N du disjoncteur.',
-              'Raccorder le fil de terre (vert/jaune) sur la barrette PE.'
+              "Brancher le câble d'alimentation 24 pins ATX sur la carte mère.",
+              'Brancher le câble CPU 8 pins en haut à gauche de la carte mère.',
+              'Brancher le câble SATA sur le disque dur.'
             ],
             wires: [
-              { id: 'phase', label: 'Phase', colorName: 'rouge', hex: 0xdc2626 },
-              { id: 'neutre', label: 'Neutre', colorName: 'bleu', hex: 0x2563eb },
-              { id: 'terre', label: 'Terre', colorName: 'vert/jaune', hex: 0x16a34a }
+              { id: 'atx', label: 'Câble ATX 24 pins', colorName: 'nappe grise', hex: 0x374151, flat: true, home: [-0.9, 0.06, 1.0] },
+              { id: 'cpu', label: 'Câble CPU 8 pins', colorName: 'noir', hex: 0x111827, home: [0, 0.06, 1.1] },
+              { id: 'sata', label: 'Câble SATA', colorName: 'rouge', hex: 0xdc2626, home: [0.9, 0.06, 1.0] }
             ],
             terminals: [
-              { id: 'L', label: 'Borne L', accept: 'phase', position: [-0.22, 1.95, 0.05] },
-              { id: 'N', label: 'Borne N', accept: 'neutre', position: [0.22, 1.95, 0.05] },
-              { id: 'PE', label: 'Barrette PE', accept: 'terre', position: [0, 1.0, 0.05] }
+              { id: 'atx', label: 'Connecteur ATX carte mère', accept: 'atx', position: [0.28, 0.75, -0.58], size: [0.14, 0.2, 0.08] },
+              { id: 'cpu', label: 'Connecteur CPU 8 pins', accept: 'cpu', position: [-0.2, 1.05, -0.58], size: [0.12, 0.12, 0.08] },
+              { id: 'sata', label: 'Connecteur SATA du disque', accept: 'sata', position: [0.2, 0.28, -0.02], size: [0.1, 0.08, 0.08] }
             ],
             sequence: [
-              { wire: 'phase', terminal: 'L' },
-              { wire: 'neutre', terminal: 'N' },
-              { wire: 'terre', terminal: 'PE' }
+              { wire: 'atx', terminal: 'atx' },
+              { wire: 'cpu', terminal: 'cpu' },
+              { wire: 'sata', terminal: 'sata' }
             ]
           }
         },
         {
           id: 'elec-prise',
-          title: 'Installer une prise connectée',
+          title: 'Installer une carte graphique',
           duration: '20 min',
           level: 'Intermédiaire',
           theory: {
-            intro: "Une prise connectée se branche comme une prise classique, puis se couple à votre réseau domotique. La qualité du câblage conditionne la fiabilité de l'appareil.",
+            intro: "La carte graphique (GPU) se clique dans le slot PCIe x16 de la carte mère, se visse à la bride du boîtier, puis se branche à l'alimentation.",
             sections: [
-              { title: 'Préparer le boîtier', text: "Vérifiez que le boîtier est compatible avec le type de mural (saillie ou encastré) et que l'alimentation est coupée au disjoncteur du circuit." },
-              { title: 'Raccordement des conducteurs', text: "La prise connectée reprend le code couleur classique : phase sur L, neutre sur N et terre sur la vis PE. Serrez chaque borne fermement pour éviter les faux contacts." }
+              { title: 'Le slot PCIe x16', text: "Le slot PCIe x16 est le long connecteur de la carte mère. La carte graphique s'insère avec une pression ferme jusqu'au déclic de la clavette." },
+              { title: 'La fixation à la bride', text: "La bride métallique de la carte graphique se visse à l'arrière du boîtier avec une vis : c'est elle qui maintient la carte et évite les faux contacts." },
+              { title: 'L\'alimentation PCIe', text: "La plupart des cartes graphiques exigeantes ont un connecteur d'alimentation PCIe 8 pins (parfois 6+2). Sans lui, la carte ne fonctionnera pas ou redémarrera." }
             ],
             keyPoints: [
-              'Couper le disjoncteur du circuit avant de commencer.',
-              'Respecter le code couleur des trois conducteurs.',
-              'Après câblage, tester la prise avant de la refermer.'
+              "Insérer la carte dans le slot PCIe jusqu'au déclic.",
+              "Visser la bride à l'arrière du boîtier.",
+              "Brancher l'alimentation PCIe 8 pins si présente."
             ],
-            anim: ['Phase → borne L', 'Neutre → borne N', 'Terre → vis PE']
+            anim: ['Localiser le slot PCIe', 'Insérer la carte GPU', 'Visser la bride', "Brancher l'alim PCIe"]
           },
           scenario: {
-            type: 'wires',
-            backdrop: 'outlet',
-            title: 'Simulateur — Prise connectée',
-            camera: [2.6, 2.2, 3.4],
+            type: 'sequence',
+            backdrop: 'pc-gpu',
+            title: 'Simulateur — Installation carte graphique',
+            camera: [2.2, 1.8, 2.6],
+            actionLabels: ['SLOT PCIe', 'INSÉRER GPU', 'VISSER', 'ALIM PCIe'],
             steps: [
-              'Brancher le fil de phase (rouge) sur la borne L de la prise.',
-              'Brancher le fil de neutre (bleu) sur la borne N de la prise.',
-              'Raccorder la terre (vert/jaune) sur la vis PE.'
+              'Localiser le slot PCIe x16 sur la carte mère.',
+              'Insérer la carte graphique dans le slot PCIe.',
+              'Visser la bride de fixation de la carte graphique.',
+              "Brancher l'alimentation PCIe 8 pins sur la carte graphique."
             ],
-            wires: [
-              { id: 'phase', label: 'Phase', colorName: 'rouge', hex: 0xdc2626 },
-              { id: 'neutre', label: 'Neutre', colorName: 'bleu', hex: 0x2563eb },
-              { id: 'terre', label: 'Terre', colorName: 'vert/jaune', hex: 0x16a34a }
-            ],
-            terminals: [
-              { id: 'L', label: 'Borne L', accept: 'phase', position: [-0.2, 1.75, 0.02] },
-              { id: 'N', label: 'Borne N', accept: 'neutre', position: [0.2, 1.75, 0.02] },
-              { id: 'PE', label: 'Vis PE', accept: 'terre', position: [0, 1.15, 0.02] }
-            ],
-            sequence: [
-              { wire: 'phase', terminal: 'L' },
-              { wire: 'neutre', terminal: 'N' },
-              { wire: 'terre', terminal: 'PE' }
+            parts: [
+              { id: 'slot', label: 'Slot PCIe x16', shape: 'box', hex: 0x111827, size: [0.42, 0.07, 0.06], position: [0.05, 0.55, -0.58], step: 1 },
+              { id: 'gpu', label: 'Carte graphique', shape: 'box', hex: 0x1f2937, size: [0.5, 0.12, 0.25], position: [0.9, 0.08, 0.8], step: 2, movesOnDone: [-0.85, 0.37, -1.25] },
+              { id: 'vis', label: 'Bride de fixation', shape: 'cylinder', hex: 0xcbd5e1, radius: 0.05, height: 0.04, position: [0.42, 0.5, -0.7], step: 3 },
+              { id: 'alim', label: 'Alimentation PCIe 8 pins', shape: 'cylinder', hex: 0x111827, radius: 0.05, height: 0.5, position: [-0.9, 0.06, 1.0], step: 4, movesOnDone: [1.2, 0.39, -1.35] }
             ]
           }
         }

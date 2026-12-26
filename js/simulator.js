@@ -106,18 +106,13 @@ window.SYSimulator = (function () {
       scene.add(hub);
       addGrid(scene);
     },
-    // Plan de travail pâtisserie
+    // Plan de travail pâtisserie (le bureau commun est déjà construit)
     table: function (scene) {
-      addBox(scene, 3.6, 0.15, 2.4, 0, -0.08, 0.3, 0x8d6e63);   // plateau
-      [[-1.6, -0.8], [1.6, -0.8], [-1.6, 1.4], [1.6, 1.4]].forEach(function (p) {
-        addBox(scene, 0.12, 1.0, 0.12, p[0], -0.6, p[1], 0x6d4c41);
-      });
       addGrid(scene);
     },
     // Poste de soin / coiffure
     vanity: function (scene) {
-      addBox(scene, 3.4, 0.12, 1.6, 0, -0.06, 0.3, 0xf1f5f9);   // plan de travail
-      addBox(scene, 1.6, 1.2, 0.06, 0, 1.7, -0.65, 0x93c5fd, { metalness: 0.8, roughness: 0.1 }); // miroir
+      addBox(scene, 1.6, 1.2, 0.06, 0, 1.4, -2.33, 0x93c5fd, { metalness: 0.8, roughness: 0.1 }); // miroir mural
       const bust = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 0.5, 20), material(0xfcd9b8));
       bust.position.set(0, 0.75, -0.35);
       scene.add(bust);
@@ -132,68 +127,168 @@ window.SYSimulator = (function () {
     }
   };
 
-  /* ---------- Poste PC de marque (vue première personne) ---------- */
-  // Texture d'écran générée : helpers visuel « Skill & You » dans la 3D
-  function makeScreenTexture() {
+  /* ---------- Environnement « atelier PC » en vue première personne ---------- */
+  // Papier peint « galaxie » pour l'écran du moniteur (texture générée)
+  function makeWallpaperTexture() {
     const canvas = document.createElement('canvas');
     canvas.width = 512;
     canvas.height = 288;
     const ctx = canvas.getContext('2d');
-    const grad = ctx.createLinearGradient(0, 0, 512, 288);
-    grad.addColorStop(0, '#0b1120');
-    grad.addColorStop(1, '#1e1b4b');
+    const grad = ctx.createLinearGradient(0, 0, 0, 288);
+    grad.addColorStop(0, '#0b1026');
+    grad.addColorStop(0.55, '#312e81');
+    grad.addColorStop(1, '#0f172a');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 512, 288);
-    ctx.fillStyle = '#818cf8';
-    ctx.fillRect(0, 238, 512, 6); // liseré accent marque
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#e5e7eb';
-    ctx.font = 'bold 54px Arial';
-    ctx.fillText('Skill & You', 256, 130);
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '28px Arial';
-    ctx.fillText('Simulateur 3D', 256, 182);
+    for (let i = 0; i < 90; i++) { // étoiles
+      const x = Math.random() * 512;
+      const y = Math.random() * 190;
+      ctx.fillStyle = 'rgba(255,255,255,' + (0.3 + Math.random() * 0.7) + ')';
+      ctx.fillRect(x, y, 1.6, 1.6);
+    }
+    ctx.fillStyle = '#020617'; // silhouette de montagne
+    ctx.beginPath();
+    ctx.moveTo(0, 288);
+    ctx.lineTo(0, 230);
+    ctx.lineTo(120, 160);
+    ctx.lineTo(230, 235);
+    ctx.lineTo(330, 150);
+    ctx.lineTo(512, 240);
+    ctx.lineTo(512, 288);
+    ctx.closePath();
+    ctx.fill();
     const tex = new THREE.CanvasTexture(canvas);
     tex.encoding = THREE.sRGBEncoding;
     return tex;
   }
 
-  // Bureau latéral avec écran PC, clavier et souris, face à l'apprenant
-  function addWorkstation(scene) {
-    const g = new THREE.Group();
-    addBox(g, 1.5, 0.08, 0.95, 0, 0.75, 0, 0x475569); // plateau du bureau
-    [[-0.65, -0.4], [0.65, -0.4], [-0.65, 0.4], [0.65, 0.4]].forEach(function (p) {
-      addBox(g, 0.08, 0.75, 0.08, p[0], 0.375, p[1], 0x334155); // pieds
+  // Poster mural aux couleurs Skill & You
+  function makePosterTexture() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 340;
+    const ctx = canvas.getContext('2d');
+    const grad = ctx.createLinearGradient(0, 0, 256, 340);
+    grad.addColorStop(0, '#4f46e5');
+    grad.addColorStop(1, '#a855f7');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 256, 340);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 40px Arial';
+    ctx.fillText('Skill & You', 128, 150);
+    ctx.font = '22px Arial';
+    ctx.fillText('Apprends. Pratique.', 128, 195);
+    ctx.fillText('Maîtrise le geste.', 128, 225);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  // Pièce : sol bois, murs, plinthes et posters
+  function buildRoom(scene) {
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), material(0x6d4c41, { roughness: 0.9 }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -0.75;
+    floor.receiveShadow = true;
+    scene.add(floor);
+    addBox(scene, 9, 3.2, 0.1, 0, 0.85, -2.4, 0x64748b);   // mur du fond
+    addBox(scene, 0.1, 3.2, 7, -3.6, 0.85, 0.5, 0x64748b); // mur latéral
+    addBox(scene, 9, 0.12, 0.06, 0, -0.69, -2.33, 0x475569); // plinthe
+    const poster1 = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 1.05), new THREE.MeshBasicMaterial({ map: makeWallpaperTexture() }));
+    poster1.position.set(-1.3, 1.35, -2.34);
+    scene.add(poster1);
+    const poster2 = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 1.0), new THREE.MeshBasicMaterial({ map: makePosterTexture() }));
+    poster2.position.set(0.1, 1.4, -2.34);
+    scene.add(poster2);
+  }
+
+  // Bureau en bois avec moniteur (papier peint galaxie), clavier et souris
+  function buildDeskSetup(scene) {
+    addBox(scene, 4.8, 0.08, 2.4, 0, -0.04, 0.4, 0x8d6e63); // plateau en bois
+    [[-2.25, -0.65], [2.25, -0.65], [-2.25, 1.45], [2.25, 1.45]].forEach(function (p) {
+      addBox(scene, 0.1, 0.75, 0.1, p[0], -0.375, p[1], 0x5d4037); // pieds
     });
-    addBox(g, 0.3, 0.03, 0.2, 0, 0.8, -0.15, 0x1e293b); // socle écran
-    const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.3, 16), material(0x334155));
-    stand.position.set(0, 0.95, -0.15);
-    g.add(stand);
-    addBox(g, 1.0, 0.6, 0.05, 0, 1.35, -0.15, 0x0f172a); // châssis écran
+    // Moniteur à gauche du bureau
+    addBox(scene, 0.28, 0.03, 0.2, -1.75, 0.015, -0.55, 0x1e293b);
+    addBox(scene, 0.06, 0.35, 0.05, -1.75, 0.2, -0.55, 0x1e293b);
+    addBox(scene, 1.1, 0.65, 0.05, -1.75, 0.65, -0.55, 0x0f172a);
     const screen = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.92, 0.52),
-      new THREE.MeshBasicMaterial({ map: makeScreenTexture() })
+      new THREE.PlaneGeometry(1.02, 0.57),
+      new THREE.MeshBasicMaterial({ map: makeWallpaperTexture() })
     );
-    screen.position.set(0, 1.35, -0.122);
-    g.add(screen);
-    addBox(g, 0.62, 0.03, 0.22, 0, 0.8, 0.25, 0x1e293b); // clavier
+    screen.position.set(-1.75, 0.65, -0.522);
+    scene.add(screen);
+    addBox(scene, 0.65, 0.03, 0.22, -1.75, 0.02, 0.35, 0x1e293b); // clavier
     const mouse = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 16), material(0x1e293b));
-    mouse.position.set(0.45, 0.81, 0.25);
+    mouse.position.set(-1.05, 0.03, 0.35);
     mouse.scale.set(1, 0.6, 1.4);
-    g.add(mouse);
-    g.position.set(-2.0, 0, -0.8);
-    g.rotation.y = 0.45; // orienté vers le centre de la scène
+    scene.add(mouse);
+  }
+
+  // Tour PC ouverte avec composants (carte mère, ventirad, RAM, GPU, alim, câbles)
+  function buildPCCase(scene, position, rotY, opts) {
+    opts = opts || {};
+    const withGpu = opts.withGpu !== false;
+    const g = new THREE.Group();
+    // Châssis blanc, face et flanc droit ouverts
+    addBox(g, 0.9, 0.05, 1.0, 0, 0.025, 0, 0xe2e8f0);       // fond
+    addBox(g, 0.9, 0.05, 1.0, 0, 1.275, 0, 0xe2e8f0);       // dessus
+    addBox(g, 0.9, 1.3, 0.05, 0, 0.65, -0.475, 0xe2e8f0);   // panneau arrière
+    addBox(g, 0.05, 1.3, 1.0, -0.425, 0.65, 0, 0xe2e8f0);   // flanc gauche
+    // Carte mère
+    addBox(g, 0.55, 0.7, 0.04, 0.05, 0.75, -0.3, 0x1f2937);
+    // Ventirad CPU + ventilateur
+    const cooler = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.12, 24), material(0x334155));
+    cooler.rotation.x = Math.PI / 2;
+    cooler.position.set(0.05, 0.95, -0.2);
+    g.add(cooler);
+    for (let i = 0; i < 5; i++) { // pales du ventilateur
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.03, 0.01), material(0x64748b));
+      blade.position.set(0.05, 0.95, -0.135);
+      blade.rotation.z = (i * Math.PI * 2) / 5;
+      blade.translateX(0.07);
+      g.add(blade);
+    }
+    // Barrettes RAM
+    addBox(g, 0.04, 0.35, 0.08, -0.2, 0.75, -0.25, 0x7c3aed);
+    addBox(g, 0.04, 0.35, 0.08, -0.13, 0.75, -0.25, 0x7c3aed);
+    // Carte graphique avec double ventilateur
+    if (withGpu) {
+      addBox(g, 0.5, 0.12, 0.25, 0.05, 0.45, -0.1, 0x111827);
+      [-0.12, 0.12].forEach(function (dx) {
+        const fan = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.03, 20), material(0x334155));
+        fan.rotation.x = Math.PI / 2;
+        fan.position.set(0.05 + dx, 0.45, 0.035);
+        g.add(fan);
+      });
+    }
+    // Alimentation + disque dur
+    addBox(g, 0.5, 0.25, 0.4, 0, 0.18, -0.2, 0x0f172a);
+    addBox(g, 0.35, 0.08, 0.25, 0.2, 0.2, 0.25, 0x334155);
+    // Câbles de connexion (arcs)
+    const cable1 = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.015, 8, 24, Math.PI / 2), material(0xdc2626));
+    cable1.position.set(-0.1, 0.35, -0.1);
+    g.add(cable1);
+    const cable2 = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.015, 8, 24, Math.PI / 2), material(0x111827));
+    cable2.position.set(0.15, 0.4, -0.15);
+    cable2.rotation.y = Math.PI / 2;
+    g.add(cable2);
+    g.position.fromArray(position);
+    g.rotation.y = rotY || 0;
     scene.add(g);
   }
 
   /* ---------- Points de vue : première personne / orbite ---------- */
   const FP_VIEWS = {
+    pc: { pos: [0.5, 1.05, 2.3], target: [0, 0.55, -0.3] },
+    'pc-gpu': { pos: [0.5, 1.05, 2.3], target: [0, 0.55, -0.3] },
     panel: { pos: [0.2, 1.55, 2.7], target: [0, 1.35, -0.3] },
     outlet: { pos: [0.2, 1.5, 2.4], target: [0, 1.35, -0.3] },
-    engine: { pos: [0.2, 1.75, 3.1], target: [0, 0.8, 0] },
-    wheel: { pos: [0.2, 1.7, 3.2], target: [0, 1.0, 0] },
-    table: { pos: [0.2, 1.5, 2.0], target: [0, 0.25, 0.2] },
-    vanity: { pos: [0.2, 1.5, 1.9], target: [0, 0.4, 0] }
+    engine: { pos: [0.3, 1.15, 2.6], target: [0, 0.7, 0] },
+    wheel: { pos: [0.3, 1.15, 2.7], target: [0, 0.9, 0] },
+    table: { pos: [0.3, 1.1, 2.2], target: [0, 0.25, 0.2] },
+    vanity: { pos: [0.3, 1.1, 2.1], target: [0, 0.4, 0] }
   };
 
   function applyView(inst, mode) {
@@ -297,10 +392,13 @@ window.SYSimulator = (function () {
     ground.receiveShadow = true;
     inst.scene.add(ground);
 
-    // Décor + objets interactifs
-    (Backdrops[config.backdrop] || Backdrops.table)(inst.scene);
+    // Environnement atelier PC : pièce, bureau, tour ouverte
+    buildRoom(inst.scene);
+    buildDeskSetup(inst.scene);
+    const isPcTask = config.backdrop === 'pc' || config.backdrop === 'pc-gpu';
+    buildPCCase(inst.scene, isPcTask ? [0, 0, -0.35] : [1.9, 0, -0.5], isPcTask ? 0 : -0.35, { withGpu: config.backdrop !== 'pc-gpu' });
+    if (!isPcTask) (Backdrops[config.backdrop] || Backdrops.table)(inst.scene);
     if (config.type === 'wires') buildWires(inst); else buildSequence(inst);
-    addWorkstation(inst.scene); // poste PC Skill & You devant l'apprenant
 
     // Ombres portées sur tous les meshes
     inst.scene.traverse(function (o) {
@@ -323,23 +421,34 @@ window.SYSimulator = (function () {
 
     cfg.wires.forEach(function (w, i) {
       const group = new THREE.Group();
-      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.9, 16), material(w.hex, { roughness: 0.45 }));
-      body.rotation.z = Math.PI / 2; // fil allongé horizontalement
-      group.add(body);
-      [-0.5, 0.5].forEach(function (x) {
-        const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.14, 12), material(0xcbd5e1, { metalness: 0.8 }));
-        tip.rotation.z = Math.PI / 2;
-        tip.position.x = x;
+      if (w.flat) {
+        // NAPPE plate (ex. câble ATX 24 pins)
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.035, 0.7), material(w.hex, { roughness: 0.45 }));
+        group.add(body);
+        const tip = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.06, 0.12), material(0x1f2937));
+        tip.position.z = -0.4;
         group.add(tip);
-      });
-      group.position.set((i - (n - 1) / 2) * 1.2, 0.16, 1.35);
+      } else {
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.9, 16), material(w.hex, { roughness: 0.45 }));
+        body.rotation.z = Math.PI / 2; // fil/câble allongé horizontalement
+        group.add(body);
+        [-0.5, 0.5].forEach(function (x) {
+          const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.14, 12), material(0xcbd5e1, { metalness: 0.8 }));
+          tip.rotation.z = Math.PI / 2;
+          tip.position.x = x;
+          group.add(tip);
+        });
+      }
+      if (w.home) group.position.fromArray(w.home);
+      else group.position.set((i - (n - 1) / 2) * 1.2, 0.16, 1.35);
       group.userData = { kind: 'wire', id: w.id };
       inst.scene.add(group);
       inst.wires.push({ group: group, data: w, home: group.position.clone(), placed: false });
     });
 
     cfg.terminals.forEach(function (t) {
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.16), material(0xe2e8f0, { metalness: 0.8, roughness: 0.25 }));
+      const size = t.size || [0.16, 0.16, 0.16];
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(size[0], size[1], size[2]), material(0xe2e8f0, { metalness: 0.8, roughness: 0.25 }));
       mesh.position.fromArray(t.position);
       mesh.userData = { kind: 'terminal', id: t.id, accept: t.accept };
       inst.scene.add(mesh);
@@ -367,6 +476,13 @@ window.SYSimulator = (function () {
 
   /* ---------- HUD (chrono, score, erreurs, étape, jauge) ---------- */
   function buildHud(inst) {
+    // Bouton Exit style jeu (retour à l'onglet répétition)
+    const exit = document.createElement('button');
+    exit.className = 'game-exit';
+    exit.textContent = 'Exit';
+    exit.addEventListener('click', function () { if (inst.callbacks.onExit) inst.callbacks.onExit(); });
+    inst.container.appendChild(exit);
+
     const hud = document.createElement('div');
     hud.className = 'sim-hud';
     hud.innerHTML =
@@ -374,13 +490,39 @@ window.SYSimulator = (function () {
       '<span class="hud-chip" data-hud="score">🎯 100 %</span>' +
       '<span class="hud-chip" data-hud="errors">❌ 0 erreur</span>' +
       '<span class="hud-chip" data-hud="step"></span>' +
-      '<span class="hud-chip hud-msg" data-hud="msg" hidden></span>';
+      '<span class="hud-chip hud-msg" data-hud="msg" hidden></span>' +
+      '<span class="hud-stats"><span class="hud-chip">NIVEAU 1</span><span class="hud-chip">⭐ <span data-hud="money">100</span></span></span>';
     inst.container.appendChild(hud);
     inst.hud.time = hud.querySelector('[data-hud="time"]');
     inst.hud.score = hud.querySelector('[data-hud="score"]');
     inst.hud.errors = hud.querySelector('[data-hud="errors"]');
     inst.hud.step = hud.querySelector('[data-hud="step"]');
     inst.hud.msg = hud.querySelector('[data-hud="msg"]');
+    inst.hud.money = hud.querySelector('[data-hud="money"]');
+
+    // Panneau d'objectifs style jeu : cases vertes (faites) / rouges (en cours)
+    const objectives = document.createElement('div');
+    objectives.className = 'game-objectives';
+    let objHtml = '<h4>Objectifs :</h4><ul>';
+    inst.config.steps.forEach(function (s, i) {
+      objHtml += '<li data-obj="' + i + '"><span class="obj-box"></span><span>' + s + '</span></li>';
+    });
+    objHtml += '</ul><div class="game-pc-status">Statut PC : <span data-hud="pcstatus">En cours</span></div>';
+    objectives.innerHTML = objHtml;
+    inst.container.appendChild(objectives);
+    inst.hud.objectives = objectives;
+
+    // Barre d'actions en bas de scène (slots numérotés de l'exercice)
+    const actions = document.createElement('div');
+    actions.className = 'game-actions';
+    inst.config.steps.forEach(function (s, i) {
+      const label = (inst.config.actionLabels && inst.config.actionLabels[i]) || ('ÉTAPE ' + (i + 1));
+      actions.innerHTML += '<div class="game-action" data-action="' + i + '">' +
+        '<span class="game-action-num">' + (i + 1) + '</span>' +
+        '<span class="game-action-label">' + label + '</span></div>';
+    });
+    inst.container.appendChild(actions);
+    inst.hud.actions = actions;
 
     // Flash de retour visuel (vert = succès, rouge = erreur)
     inst.flashEl = document.createElement('div');
@@ -433,6 +575,22 @@ window.SYSimulator = (function () {
     inst.hud.score.textContent = '🎯 ' + precision(inst) + ' %';
     inst.hud.errors.textContent = '❌ ' + inst.errors + (inst.errors > 1 ? ' erreurs' : ' erreur');
     inst.hud.step.textContent = '📍 Étape ' + Math.min(inst.currentStep + 1, inst.config.steps.length) + '/' + inst.config.steps.length;
+    if (inst.hud.money) inst.hud.money.textContent = precision(inst);
+    if (inst.hud.objectives) {
+      inst.hud.objectives.querySelectorAll('[data-obj]').forEach(function (li, i) {
+        li.classList.toggle('done', i < inst.currentStep);
+        li.classList.toggle('current', i === inst.currentStep && !inst.finished);
+      });
+      const status = inst.hud.objectives.querySelector('[data-hud="pcstatus"]');
+      status.textContent = inst.finished ? 'Terminé ✓' : 'En cours';
+      status.className = inst.finished ? 'obj-done-text' : 'obj-current-text';
+    }
+    if (inst.hud.actions) {
+      inst.hud.actions.querySelectorAll('[data-action]').forEach(function (el, i) {
+        el.classList.toggle('done', i < inst.currentStep);
+        el.classList.toggle('active', i === inst.currentStep && !inst.finished);
+      });
+    }
     if (inst.hud.gauge) {
       const g = inst.config.gauge;
       const val = inst.currentStep > 0 ? g.values[Math.min(inst.currentStep - 1, g.values.length - 1)] : null;
