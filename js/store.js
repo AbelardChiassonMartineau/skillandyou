@@ -26,9 +26,24 @@ window.SYStore = (function () {
   function load() {
     try {
       const raw = localStorage.getItem(KEY);
-      if (raw) return Object.assign(clone(DEFAULT_STATE), JSON.parse(raw));
+      if (raw) {
+        const loaded = Object.assign(clone(DEFAULT_STATE), JSON.parse(raw));
+        cleanOrphans(loaded);
+        return loaded;
+      }
     } catch (e) { /* stockage indisponible : on repart de l'état par défaut */ }
     return clone(DEFAULT_STATE);
+  }
+
+  // Retire la progression des modules qui ne font plus partie du catalogue
+  function cleanOrphans(s) {
+    if (!window.SY_DATA) return;
+    const valid = {};
+    window.SY_DATA.allModules().forEach(function (x) { valid[x.module.id] = true; });
+    Object.keys(s.modules).forEach(function (id) { if (!valid[id]) delete s.modules[id]; });
+    Object.keys(s.activity).forEach(function (k) {
+      s.activity[k].modules = (s.activity[k].modules || []).filter(function (id) { return valid[id]; });
+    });
   }
 
   function clone(obj) { return JSON.parse(JSON.stringify(obj)); }

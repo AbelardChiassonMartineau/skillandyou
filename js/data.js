@@ -11,11 +11,98 @@ window.SY_DATA = (function () {
 
   const formations = [
     {
+      id: 'support',
+      title: 'Support Utilisateur',
+      icon: '🛠️',
+      color: '#0ea5e9',
+      description: "Accueil, diagnostic et accompagnement des utilisateurs au quotidien.",
+      modules: [
+        {
+          id: 'support-diagnostic',
+          title: "Diagnostiquer une panne de poste",
+          duration: "25 min",
+          level: 'Débutant',
+          theory: {
+            intro: "Le technicien de proximité commence toujours par un diagnostic méthodique avant de démonter quoi que ce soit.",
+            sections: [
+              { title: "L'interrogatoire utilisateur", text: "Posez des questions précises : quand la panne est-elle apparue ? Qu'est-ce qui fonctionne encore ? Quel message d'erreur s'affiche ?" },
+              { title: 'Les vérifications de base', text: "Alimentation, câble d'écran, barrettes de RAM et disque dur : ce sont les premiers points à contrôler sur un poste qui ne démarre pas." },
+              { title: 'La traçabilité', text: "Notez chaque test réalisé et son résultat dans le ticket pour assurer le suivi de l'intervention." }
+            ],
+            keyPoints: [
+              "Toujours écouter et questionner l'utilisateur avant de toucher au matériel.",
+              "Vérifier alimentation, écran, RAM puis disque dur.",
+              "Documenter chaque test dans le ticket."
+            ],
+            anim: ["Vérifier l'alimentation", "Contrôler l'écran", "Vérifier la RAM", "Tester le disque"]
+          },
+          scenario: {
+            type: 'sequence',
+            backdrop: 'pc',
+            title: "Simulateur — Diagnostic d'un poste",
+            camera: [2.2, 1.8, 2.6],
+            actionLabels: ['ALIM', 'ÉCRAN', 'RAM', 'DISQUE'],
+            steps: [
+              "Vérifier l'alimentation du poste (câble et bouton d'alimentation).",
+              "Contrôler le câble de l'écran et ses connexions.",
+              "Vérifier que les barrettes de RAM sont bien en place.",
+              "Tester le disque dur et l'accès aux données."
+            ],
+            parts: [
+              { id: 'alim', label: "Alimentation du poste", shape: 'cylinder', hex: 0x111827, radius: 0.04, height: 0.5, position: [-0.9, 0.06, 1.0], step: 1, movesOnDone: [0.9, 0.1, -1.2] },
+              { id: 'ecran-cable', label: "Câble de l'écran", shape: 'cylinder', hex: 0x1f2937, radius: 0.04, height: 0.5, position: [0, 0.06, 1.1], step: 2, movesOnDone: [0, 0.5, -1.5] },
+              { id: 'ram', label: 'Barrettes de RAM', shape: 'box', hex: 0x7c3aed, size: [0.04, 0.35, 0.08], position: [-1.2, 0.2, 0.6], step: 3, movesOnDone: [1.0, 0.55, -1.2] },
+              { id: 'hdd', label: 'Disque dur', shape: 'box', hex: 0x334155, size: [0.35, 0.08, 0.25], position: [1.2, 0.06, 0.9], step: 4, movesOnDone: [-1.0, 0.14, -1.0] }
+            ]
+          }
+        },
+        {
+          id: 'support-accompagnement',
+          title: "Assister et accompagner un utilisateur",
+          duration: "20 min",
+          level: 'Débutant',
+          theory: {
+            intro: "La technicité ne suffit pas : le technicien de proximité doit aussi savoir écoute et pédagogie pour accompagner l'utilisateur.",
+            sections: [
+              { title: "L'écoute active", text: "Laissez l'utilisateur exposer sa demande sans l'interrompre, puis reformulez pour valider votre compréhension." },
+              { title: "Le ticket d'intervention", text: "Chaque demande est tracée : description précise, tests réalisés, actions menées et suite à donner." },
+              { title: 'Le suivi', text: "Clôturez le ticket avec l'utilisateur et planifiez un point de suivi si l'incident n'est pas résolu." }
+            ],
+            keyPoints: [
+              "Ne jamais interrompre l'utilisateur pendant l'exposition de sa demande.",
+              "Reformuler pour valider la compréhension mutuelle.",
+              "Tracer chaque intervention dans le ticket."
+            ],
+            anim: ["Prendre contact", "Noter le ticket", "Reformuler", "Planifier le suivi"]
+          },
+          scenario: {
+            type: 'sequence',
+            backdrop: 'table',
+            title: 'Simulateur — Poste de support',
+            camera: [2.6, 1.9, 3.0],
+            actionLabels: ['CONTACT', 'TICKET', 'REFORMULATION', 'SUIVI'],
+            steps: [
+              "Prendre contact avec l'utilisateur et écouter sa demande.",
+              "Noter précisément la demande dans le ticket d'intervention.",
+              "Reformuler la demande pour valider la compréhension.",
+              "Clore le ticket et planifier le suivi avec l'utilisateur."
+            ],
+            parts: [
+              { id: 'telephone', label: 'Téléphone / prise de contact', shape: 'box', hex: 0x1e293b, size: [0.25, 0.08, 0.18], position: [-1.2, 0.06, 0.6], step: 1 },
+              { id: 'carnet', label: "Ticket / carnet de suivi", shape: 'box', hex: 0xf8fafc, size: [0.3, 0.03, 0.22], position: [-0.4, 0.03, 0.7], step: 2 },
+              { id: 'casque', label: 'Casque / écoute active', shape: 'torus', hex: 0x6366f1, radius: 0.14, tube: 0.04, position: [0.4, 0.18, 0.6], step: 3 },
+              { id: 'ecran', label: 'Validation et clôture du ticket', shape: 'box', hex: 0x0f172a, size: [0.4, 0.28, 0.04], position: [1.2, 0.2, 0.4], step: 4 }
+            ]
+          }
+        }
+      ]
+    },
+    {
       id: 'electricite',
-      title: 'Informatique & Électricité',
+      title: 'Matériel & Câblage PC',
       icon: '💻',
       color: '#f59e0b',
-      description: "Montage et câblage de PC : alimentation, carte graphique, prises et équipements connectés.",
+      description: "Alimentation, cartes graphiques et câblage du matériel informatique.",
       modules: [
         {
           id: 'elec-tableau',
@@ -106,262 +193,187 @@ window.SY_DATA = (function () {
       ]
     },
     {
-      id: 'mecanique',
-      title: 'Mécanique Automobile',
-      icon: '🔧',
-      color: '#0ea5e9',
-      description: "Entretien courant : vidange, filtres, freins. Apprenez les gestes d'atelier dans le bon ordre.",
+      id: 'reseau',
+      title: 'Réseau & Connectivité',
+      icon: '🌐',
+      color: '#10b981',
+      description: "Câblage RJ45, switch et résolution des incidents Wi-Fi.",
       modules: [
         {
-          id: 'meca-filtre',
-          title: 'Démonter un filtre à huile',
-          duration: '30 min',
+          id: 'reseau-cablage',
+          title: 'Câbler le switch réseau',
+          duration: "25 min",
           level: 'Débutant',
           theory: {
-            intro: "Le filtre à huile retient les impuretés du circuit de lubrification. Son remplacement fait partie de la vidange régulière du moteur.",
+            intro: "Le switch réseau relie les équipements du poste (ordinateur, imprimante, NAS) pour partager la connexion et les ressources.",
             sections: [
-              { title: 'Pourquoi remplacer le filtre ?', text: "Un filtre saturé laisse passer les particules abrasives qui usent prématurément le moteur. On le change à chaque vidange, idéalement moteur tiède." },
-              { title: 'Vérifier le joint', text: "Le joint en caoutchouc du nouveau filtre doit être propre et légèrement huilé. Sur l'ancien filtre, un joint resté collé au bloc est une erreur classique qui provoque une fuite." },
-              { title: 'Contrôle final', text: "Après remontage, vérifiez le bouchon de vidange et faites le niveau d'huile avant de démarrer le moteur." }
+              { title: 'Le câble RJ45', text: "Le connecteur RJ45 s'insère dans le port jusqu'au déclic. Les LEDs du switch indiquent la présence d'une liaison active." },
+              { title: "L'organisation des ports", text: "On documente quel équipement est branché sur quel port pour faciliter les futurs dépannages." },
+              { title: 'Le contrôle des LEDs', text: "Une LED verte fixe ou clignotante confirme la liaison ; une LED éteinte signale un port ou un câble défectueux." }
             ],
             keyPoints: [
-              'Moteur tiède pour une vidange plus facile.',
-              'Retirer le vieux joint s\'il reste collé au bloc.',
-              'Huiler le joint du nouveau filtre avant vissage.'
+              "Enfoncer le RJ45 jusqu'au déclic dans le bon port.",
+              "Vérifier les LEDs de liaison après chaque branchement.",
+              "Documenter la correspondence port / équipement."
             ],
-            anim: ['Ouvrir le capot', 'Retirer le filtre', 'Vérifier le joint', 'Contrôler le bouchon']
+            anim: ['Poste → port 1', 'Imprimante → port 2', 'NAS → port 3']
           },
           scenario: {
-            type: 'sequence',
-            backdrop: 'engine',
-            title: 'Simulateur — Bloc moteur',
-            camera: [3.4, 2.8, 4.4],
+            type: 'wires',
+            backdrop: 'reseau',
+            title: 'Simulateur — Switch réseau',
+            camera: [2.4, 1.9, 2.8],
+            actionLabels: ['PORT 1', 'PORT 2', 'PORT 3'],
             steps: [
-              'Ouvrir le capot pour accéder au bloc moteur.',
-              'Localiser et retirer le filtre à huile.',
-              'Vérifier l\'état du joint d\'étanchéité.',
-              'Contrôler le bouchon de vidange et le niveau d\'huile.'
+              "Brancher le câble RJ45 du poste sur le port 1 du switch.",
+              "Brancher le câble RJ45 de l'imprimante sur le port 2.",
+              "Brancher le câble RJ45 du NAS de sauvegarde sur le port 3."
             ],
-            parts: [
-              { id: 'capot', label: 'Capot', shape: 'box', hex: 0x94a3b8, size: [1.8, 0.25, 1.3], position: [0, 1.5, 0], step: 1, movesOnDone: [0, 0.8, -0.8] },
-              { id: 'filtre', label: 'Filtre à huile', shape: 'cylinder', hex: 0x334155, radius: 0.28, height: 0.6, position: [1.0, 0.85, 0.85], step: 2, movesOnDone: [0.9, -0.3, 1.0] },
-              { id: 'joint', label: 'Joint du filtre', shape: 'torus', hex: 0xf59e0b, radius: 0.18, tube: 0.05, position: [0.9, 1.2, 0.5], step: 3, visibleFromStep: 3 },
-              { id: 'bouchon', label: 'Bouchon de vidange', shape: 'cylinder', hex: 0x64748b, radius: 0.12, height: 0.1, position: [-1.0, 0.35, 0.85], step: 4 }
+            wires: [
+              { id: 'pc', label: 'Câble RJ45 du poste', colorName: 'bleu', hex: 0x2563eb, home: [-0.9, 0.06, 1.0] },
+              { id: 'imprimante', label: "Câble RJ45 imprimante", colorName: 'gris', hex: 0x64748b, home: [0, 0.06, 1.1] },
+              { id: 'nas', label: 'Câble RJ45 du NAS', colorName: 'vert', hex: 0x16a34a, home: [0.9, 0.06, 1.0] }
+            ],
+            terminals: [
+              { id: 'port1', label: 'Port 1 du switch', accept: 'pc', position: [-0.3, 0.08, -0.22], size: [0.12, 0.06, 0.06] },
+              { id: 'port2', label: 'Port 2 du switch', accept: 'imprimante', position: [0, 0.08, -0.22], size: [0.12, 0.06, 0.06] },
+              { id: 'port3', label: 'Port 3 du switch', accept: 'nas', position: [0.3, 0.08, -0.22], size: [0.12, 0.06, 0.06] }
+            ],
+            sequence: [
+              { wire: 'pc', terminal: 'port1' },
+              { wire: 'imprimante', terminal: 'port2' },
+              { wire: 'nas', terminal: 'port3' }
             ]
           }
         },
         {
-          id: 'meca-freins',
-          title: 'Remplacer des plaquettes de frein',
-          duration: '35 min',
+          id: 'reseau-wifi',
+          title: "Dépanner le Wi-Fi d'un poste",
+          duration: "20 min",
           level: 'Intermédiaire',
           theory: {
-            intro: "Les plaquettes de frein s'usent avec le temps. Les remplacer à temps garantit des distances de freinage courtes et sûres.",
+            intro: "Un incident Wi-Fi se résout par une méthode : redémarrage de la box, vérification des paramètres du poste, puis test de connexion.",
             sections: [
-              { title: 'Accéder au système de freinage', text: "La roue doit être démontée pour accéder à l'étrier. Travaillez véhicule stabilisé, cale et frein de parking serré." },
-              { title: 'Sens de montage', text: "Les plaquettes neuves ont un sens de montage : la face avec le témoin d'usure doit être positionnée du bon côté. Une plaquette à l'envers ne frottuera pas correctement sur le disque." }
+              { title: 'Redémarrer la box', text: "Un simple redémarrage de la box Internet résout une grande partie des incidents de connectivité." },
+              { title: 'Vérifier le poste', text: "Contrôlez que le Wi-Fi est activé sur le poste et qu'il est bien associé au bon réseau." },
+              { title: 'Tester et tracer', text: "Testez l'accès à un site web puis documentez l'incident et la résolution dans le ticket." }
             ],
             keyPoints: [
-              'Véhicule stabilisé et roue calée avant démontage.',
-              'Ne jamais appuyer sur la pédale de frein étrier retiré.',
-              'Respecter le sens de montage des plaquettes neuves.'
+              "Redémarrer la box avant de chercher plus loin.",
+              "Vérifier l'activation du Wi-Fi sur le poste.",
+              "Tester la connexion puis tracer l'incident."
             ],
-            anim: ['Démonter la roue', 'Retirer l\'étrier', 'Extraire les plaquettes', 'Installer le neuf']
+            anim: ['Redémarrer la box', 'Vérifier le Wi-Fi', 'Tester le web', 'Tracer le ticket']
           },
           scenario: {
             type: 'sequence',
-            backdrop: 'wheel',
-            title: 'Simulateur — Frein à disque',
-            camera: [3.2, 2.6, 4.6],
+            backdrop: 'table',
+            title: 'Simulateur — Diagnostic Wi-Fi',
+            camera: [2.6, 1.9, 3.0],
+            actionLabels: ['BOX', 'WIFI', 'TEST WEB', 'TICKET'],
             steps: [
-              'Démonter la roue pour accéder au système de freinage.',
-              'Retirer l\'étrier en le désolidarisant de son support.',
-              'Extraire les plaquettes usées de l\'étrier.',
-              'Installer les nouvelles plaquettes en respectant le sens de montage.'
+              'Redémarrer la box Internet.',
+              "Vérifier que le Wi-Fi est activé sur le poste.",
+              "Tester l'accès à un site web.",
+              "Documenter l'incident dans le ticket."
             ],
             parts: [
-              { id: 'roue', label: 'Roue', shape: 'torus', hex: 0x1f2937, radius: 0.9, tube: 0.22, position: [0, 1.2, 0], step: 1, movesOnDone: [-2.2, 0, 0.6] },
-              { id: 'etrier', label: 'Étrier de frein', shape: 'box', hex: 0xb91c1c, size: [0.5, 0.7, 0.35], position: [0.85, 1.2, 0.25], step: 2 },
-              { id: 'plaq-usees', label: 'Plaquettes usées', shape: 'box', hex: 0x57534e, size: [0.4, 0.5, 0.08], position: [0.85, 1.2, 0.5], step: 3 },
-              { id: 'plaq-neuves', label: 'Nouvelles plaquettes', shape: 'box', hex: 0x16a34a, size: [0.4, 0.5, 0.08], position: [-1.5, 0.25, 1.0], step: 4 }
+              { id: 'box', label: 'Box Internet', shape: 'box', hex: 0xe2e8f0, size: [0.35, 0.08, 0.25], position: [-1.0, 0.06, 0.5], step: 1 },
+              { id: 'portable', label: 'Portable du poste', shape: 'box', hex: 0x1e293b, size: [0.4, 0.03, 0.28], position: [0, 0.03, 0.6], step: 2 },
+              { id: 'navigateur', label: 'Test de connexion web', shape: 'box', hex: 0x0f172a, size: [0.35, 0.25, 0.04], position: [1.0, 0.18, 0.4], step: 3 },
+              { id: 'carnet', label: "Ticket d'incident réseau", shape: 'box', hex: 0xf8fafc, size: [0.3, 0.03, 0.22], position: [1.0, 0.03, 0.9], step: 4 }
             ]
           }
         }
       ]
     },
     {
-      id: 'patisserie',
-      title: 'Pâtisserie / Cuisine',
-      icon: '👩‍🍳',
-      color: '#ec4899',
-      description: "Techniques de base en pâtisserie : tempérage du chocolat, pâtes et émulsions réussies à chaque fois.",
-      modules: [
-        {
-          id: 'pat-chocolat',
-          title: 'Tempérer du chocolat',
-          duration: '30 min',
-          level: 'Intermédiaire',
-          theory: {
-            intro: "Le tempérage cristallise les beurres de cacao du chocolat pour obtenir un fini brillant et une cassure nette. C'est une technique de précision, guidée par la température.",
-            sections: [
-              { title: 'La courbe de température', text: "On fait fondre le chocolat à 58 °C (chocolat noir), on le refroidit à 27 °C en le versant sur marbre, puis on l'homogénéise à 31–32 °C en y remettant le tiers réservé." },
-              { title: 'Pourquoi le marbre ?', text: "La table en marbre absorbe la chaleur et refroidit rapidement la masse de chocolat, ce qui favorise la formation de cristaux stables." },
-              { title: 'Contrôle au thermomètre', text: "La température finale de 31–32 °C garantit une cristallisation stable : le chocolat durcit en quelques minutes et se détache facilement du moule." }
-            ],
-            keyPoints: [
-              'Fondre à 58 °C, refroidir à 27 °C, homogénéiser à 31–32 °C.',
-              'Réserver un tiers du chocolat avant de le verser sur le marbre.',
-              'Trop chaud = fini terne ; trop froid = chocolat gras.'
-            ],
-            anim: ['Fondre à 58 °C', 'Refroidir sur marbre', 'Homogénéiser', 'Viser 31–32 °C'],
-            gaugeNote: true
-          },
-          scenario: {
-            type: 'sequence',
-            backdrop: 'table',
-            title: 'Simulateur — Plan de travail pâtisserie',
-            camera: [3, 2.6, 4],
-            gauge: { label: 'Température du chocolat', unit: '°C', values: [58, 27, 31.5, 31.5], target: '31–32 °C' },
-            steps: [
-              'Faire fondre le chocolat au bain-marie jusqu\'à 58 °C.',
-              'Verser les 2/3 sur la table en marbre pour refroidir à 27 °C.',
-              'Remettre le 1/3 restant et homogénéiser avec la spatule.',
-              'Contrôler la température avec le thermomètre : vise 31–32 °C.'
-            ],
-            parts: [
-              { id: 'casserole', label: 'Casserole (bain-marie)', shape: 'cylinder', hex: 0x94a3b8, radius: 0.45, height: 0.4, position: [-1.0, 0.3, 0], step: 1 },
-              { id: 'marbre', label: 'Table en marbre', shape: 'box', hex: 0xe2e8f0, size: [0.9, 0.06, 0.7], position: [0.1, 0.05, 0.3], step: 2 },
-              { id: 'spatule', label: 'Spatule', shape: 'box', hex: 0xf59e0b, size: [0.08, 0.05, 0.6], position: [1.1, 0.08, 0.4], step: 3 },
-              { id: 'thermometre', label: 'Thermomètre', shape: 'cylinder', hex: 0xdc2626, radius: 0.05, height: 0.5, position: [1.1, 0.35, -0.5], step: 4 }
-            ]
-          }
-        },
-        {
-          id: 'pat-pate',
-          title: 'Réussir une pâte à crêpes',
-          duration: '20 min',
-          level: 'Débutant',
-          theory: {
-            intro: "Une bonne pâte à crêpes repose sur l'ordre d'incorporation des ingrédients et un pétrissage doux qui préserve le moelleux.",
-            sections: [
-              { title: 'Ordre d\'incorporation', text: "La farine d'abord dans le saladier, puis les œufs un à un en mélangeant au fouet, enfin le lait progressivement pour éviter les grumeaux." },
-              { title: 'Le repos de la pâte', text: "Laissez reposer la pâte 30 minutes au frais : la farine s'hydrate complètement et les crêpes seront plus souples." }
-            ],
-            keyPoints: [
-              'Mélanger au fouet, jamais au robot à pleine vitesse.',
-              'Laisser reposer la pâte 30 min au réfrigérateur.',
-              'Une pâte lisse et fluide = crêpes réussies.'
-            ],
-            anim: ['Verser la farine', 'Ajouter les œufs', 'Incorporer le lait', 'Pétrir doucement']
-          },
-          scenario: {
-            type: 'sequence',
-            backdrop: 'table',
-            title: 'Simulateur — Plan de travail pâtisserie',
-            camera: [3, 2.6, 4],
-            steps: [
-              'Verser la farine dans le saladier.',
-              'Ajouter les œufs un à un en mélangeant.',
-              'Incorporer le lait progressivement.',
-              'Pétrir à vitesse lente jusqu\'à obtenir une pâte lisse.'
-            ],
-            parts: [
-              { id: 'farine', label: 'Farine', shape: 'box', hex: 0xf8fafc, size: [0.5, 0.7, 0.35], position: [-1.1, 0.4, 0], step: 1 },
-              { id: 'oeufs', label: 'Œufs', shape: 'sphere', hex: 0xfde68a, radius: 0.16, position: [-0.3, 0.18, 0.4], step: 2 },
-              { id: 'lait', label: 'Lait', shape: 'cylinder', hex: 0xbfdbfe, radius: 0.14, height: 0.5, position: [0.5, 0.3, 0], step: 3 },
-              { id: 'spatule', label: 'Spatule / pétrissage', shape: 'box', hex: 0xf59e0b, size: [0.08, 0.05, 0.6], position: [1.2, 0.08, 0.3], step: 4 }
-            ]
-          }
-        }
-      ]
-    },
-    {
-      id: 'soins',
-      title: 'Soins Esthétiques / Coiffure',
-      icon: '💇',
+      id: 'maintenance',
+      title: 'Sauvegarde & Maintenance',
+      icon: '💾',
       color: '#8b5cf6',
-      description: "Diagnostic capillaire, soins ciblés et pose de vernis : des gestes précis pour un résultat professionnel.",
+      description: "Sauvegarde des données et mise à jour des postes du parc.",
       modules: [
         {
-          id: 'soins-diagnostic',
-          title: 'Diagnostic capillaire et soin',
-          duration: '25 min',
+          id: 'maintenance-sauvegarde',
+          title: "Sauvegarder les données d'un poste",
+          duration: "25 min",
           level: 'Débutant',
           theory: {
-            intro: "Un soin capillaire efficace commence par un diagnostic précis du cuir chevelu et de la fibre. Le produit se choisit ensuite selon la zone à traiter.",
+            intro: "Avant toute intervention risquée sur un poste, la sauvegarde des données est une étape obligatoire du technicien de proximité.",
             sections: [
-              { title: 'Observer avant d\'appliquer', text: "Avec la loupe, examinez la racine (sécheresse, pellicules) et la fibre (longueurs et pointes). Le diagnostic détermine le protocole de soin." },
-              { title: 'Traiter zone par zone', text: "Racines, longueurs puis pointes : chaque zone a ses besoins. Les pointes, souvent les plus abîmées, méritent une attention particulière." }
+              { title: 'Le disque dur externe', text: "Branchez un disque dur externe fiable sur le poste pour réceptionner la sauvegarde." },
+              { title: "L'outil de sauvegarde", text: "Lancez l'outil de sauvegarde et suivez la progression jusqu'à la fin du processus." },
+              { title: 'La vérification', text: "Vérifiez que la sauvegarde est terminée et lisible avant de ranger le matériel et de clôturer le ticket." }
             ],
             keyPoints: [
-              'Toujours diagnostiquer avant d\'appliquer un produit.',
-              'Adapter le soin à chaque zone : racines, longueurs, pointes.',
-              'Rincer abondamment et sécher avec une serviette propre.'
+              "Ne jamais intervenir sans sauvegarde préalable des données.",
+              "Vérifier que la sauvegarde est complète et lisible.",
+              "Clôturer le ticket une fois le matériel rangé."
             ],
-            anim: ['Diagnostiquer à la loupe', 'Soin racines', 'Soin longueurs', 'Soin pointes', 'Rincer']
+            anim: ['Brancher le disque', 'Lancer la sauvegarde', 'Vérifier', 'Clôturer le ticket']
           },
           scenario: {
             type: 'sequence',
-            backdrop: 'vanity',
-            title: 'Simulateur — Poste de soin capillaire',
-            camera: [2.8, 2.4, 3.8],
+            backdrop: 'table',
+            title: 'Simulateur — Sauvegarde de données',
+            camera: [2.6, 1.9, 3.0],
+            actionLabels: ['DISQUE', 'SAUVEGARDE', 'VÉRIF', 'TICKET'],
             steps: [
-              'Observer le cuir chevelu et la fibre avec la loupe.',
-              'Appliquer le soin sur les racines.',
-              'Répartir le soin sur les longueurs.',
-              'Traiter les pointes en priorité.',
-              'Rincer et sécher avec la serviette.'
+              "Brancher le disque dur externe sur le poste.",
+              "Lancer l'outil de sauvegarde des données.",
+              "Vérifier que la sauvegarde est terminée et lisible.",
+              "Ranger le matériel et clôturer le ticket."
             ],
             parts: [
-              { id: 'loupe', label: 'Loupe de diagnostic', shape: 'torus', hex: 0x6366f1, radius: 0.16, tube: 0.04, position: [-1.1, 0.35, 0.4], step: 1 },
-              { id: 'racines', label: 'Soin racines', shape: 'cylinder', hex: 0xdc2626, radius: 0.1, height: 0.35, position: [-0.45, 0.25, 0.6], step: 2 },
-              { id: 'longueurs', label: 'Soin longueurs', shape: 'cylinder', hex: 0x2563eb, radius: 0.1, height: 0.35, position: [0.15, 0.25, 0.6], step: 3 },
-              { id: 'pointes', label: 'Soin pointes', shape: 'cylinder', hex: 0x16a34a, radius: 0.1, height: 0.35, position: [0.75, 0.25, 0.6], step: 4 },
-              { id: 'serviette', label: 'Serviette (rinçage)', shape: 'box', hex: 0xf8fafc, size: [0.5, 0.08, 0.35], position: [1.35, 0.08, 0.2], step: 5 }
+              { id: 'disque', label: 'Disque dur externe', shape: 'box', hex: 0x334155, size: [0.35, 0.08, 0.25], position: [-1.0, 0.06, 0.6], step: 1 },
+              { id: 'logiciel', label: 'Outil de sauvegarde (portable)', shape: 'box', hex: 0x1e293b, size: [0.4, 0.03, 0.28], position: [0, 0.03, 0.6], step: 2 },
+              { id: 'ecran', label: 'Vérification de la sauvegarde', shape: 'box', hex: 0x0f172a, size: [0.4, 0.28, 0.04], position: [1.0, 0.2, 0.4], step: 3 },
+              { id: 'carnet', label: 'Clôture du ticket', shape: 'box', hex: 0xf8fafc, size: [0.3, 0.03, 0.22], position: [-0.5, 0.03, 1.0], step: 4 }
             ]
           }
         },
         {
-          id: 'soins-manucure',
-          title: 'Réaliser une pose de vernis',
-          duration: '20 min',
-          level: 'Débutant',
+          id: 'maintenance-miseajour',
+          title: 'Mettre à jour les postes du parc',
+          duration: "20 min",
+          level: 'Intermédiaire',
           theory: {
-            intro: "Une pose de vernis durable tient à la préparation de l'ongle et au respect de l'ordre des couches : dissolvant, lime, base, couleur, top coat.",
+            intro: "La mise à jour des postes du parc améliore la sécurité et les performances, à condition de suivre une procédure stricte.",
             sections: [
-              { title: 'Préparer l\'ongle', text: "Retirez l'ancien vernis au dissolvant puis limez dans une seule direction pour éviter de fragiliser l'ongle." },
-              { title: 'Les trois couches', text: "La base coat protège l'ongle et fait adhérer la couleur. Le vernis couleur s'applique en fine couche. Le top coat scelle le tout pour brillance et tenue." }
+              { title: 'Sauvegarder avant tout', text: "Une mise à jour peut échouer : sauvegardez toujours les données avant de lancer les mises à jour système." },
+              { title: 'Installer puis redémarrer', text: "Installez les mises à jour puis redémarrez le poste via le bouton d'alimentation pour finaliser." },
+              { title: 'Vérifier le poste', text: "Après redémarrage, vérifiez que le poste fonctionne correctement avant de le rendre à l'utilisateur." }
             ],
             keyPoints: [
-              'Limer toujours dans la même direction.',
-              'Appliquer des couches fines pour un séchage rapide.',
-              'Terminer obligatoirement par un top coat.'
+              "Sauvegarder les données avant chaque mise à jour.",
+              "Redémarrer pour finaliser l'installation.",
+              "Vérifier le poste avant de le restituer."
             ],
-            anim: ['Dissolvant', 'Limer', 'Base coat', 'Vernis couleur', 'Top coat']
+            anim: ['Sauvegarder', 'Installer les mises à jour', 'Redémarrer', 'Vérifier le poste']
           },
           scenario: {
             type: 'sequence',
-            backdrop: 'vanity',
-            title: 'Simulateur — Poste de manucure',
-            camera: [2.8, 2.4, 3.8],
+            backdrop: 'pc',
+            title: "Simulateur — Maintenance d'un poste",
+            camera: [2.2, 1.8, 2.6],
+            actionLabels: ['SAUVEGARDE', 'MISES À JOUR', 'REDÉMARRAGE', 'VÉRIF'],
             steps: [
-              'Retirer l\'ancien vernis avec le dissolvant.',
-              'Limer les ongles en une seule direction.',
-              'Appliquer une couche de base protectrice.',
-              'Poser une fine couche de vernis couleur.',
-              'Finir avec le top coat pour la brillance et la tenue.'
+              'Sauvegarder les données avant la mise à jour.',
+              'Installer les mises à jour système.',
+              "Redémarrer le poste.",
+              'Vérifier le bon fonctionnement du poste.'
             ],
             parts: [
-              { id: 'dissolvant', label: 'Dissolvant', shape: 'cylinder', hex: 0xa855f7, radius: 0.1, height: 0.35, position: [-1.1, 0.25, 0.4], step: 1 },
-              { id: 'lime', label: 'Lime à ongles', shape: 'box', hex: 0xf59e0b, size: [0.06, 0.04, 0.5], position: [-0.5, 0.06, 0.5], step: 2 },
-              { id: 'base', label: 'Base coat', shape: 'cylinder', hex: 0xf8fafc, radius: 0.1, height: 0.35, position: [0.1, 0.25, 0.5], step: 3 },
-              { id: 'vernis', label: 'Vernis couleur', shape: 'cylinder', hex: 0xdc2626, radius: 0.1, height: 0.35, position: [0.7, 0.25, 0.5], step: 4 },
-              { id: 'topcoat', label: 'Top coat', shape: 'cylinder', hex: 0x6366f1, radius: 0.1, height: 0.35, position: [1.3, 0.25, 0.5], step: 5 }
+              { id: 'disque', label: 'Sauvegarde préalable', shape: 'box', hex: 0x334155, size: [0.35, 0.08, 0.25], position: [-1.1, 0.06, 0.9], step: 1 },
+              { id: 'maj', label: 'Mises à jour système', shape: 'box', hex: 0x6366f1, size: [0.35, 0.25, 0.04], position: [0, 0.2, 1.0], step: 2 },
+              { id: 'bouton', label: "Bouton d'alimentation (redémarrage)", shape: 'cylinder', hex: 0xdc2626, radius: 0.05, height: 0.04, position: [0.3, 1.3, 0.1], step: 3 },
+              { id: 'ecran', label: 'Vérification du poste', shape: 'box', hex: 0x0f172a, size: [0.4, 0.28, 0.04], position: [1.1, 0.2, 0.6], step: 4 }
             ]
           }
         }
       ]
-    }
+    },
   ];
 
   /** Retourne une formation par son identifiant. */

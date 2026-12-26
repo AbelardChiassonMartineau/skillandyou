@@ -67,6 +67,16 @@ window.SYSimulator = (function () {
 
   /* ---------- Décors statiques par scénario ---------- */
   const Backdrops = {
+    // Switch réseau sur le bureau avec LEDs d'activité
+    reseau: function (scene) {
+      addBox(scene, 0.9, 0.12, 0.35, 0, 0.06, -0.4, 0x1f2937);
+      for (let i = 0; i < 3; i++) {
+        const led = new THREE.Mesh(new THREE.SphereGeometry(0.015, 8, 8), new THREE.MeshBasicMaterial({ color: 0x22c55e }));
+        led.position.set(-0.3 + i * 0.3, 0.13, -0.24);
+        scene.add(led);
+      }
+      addGrid(scene);
+    },
     // Tableau électrique : armoire, rail, disjoncteur, barrette PE, plateau à fils
     panel: function (scene) {
       addBox(scene, 2.6, 2.2, 0.3, 0, 1.4, -0.55, 0x475569);
@@ -226,8 +236,30 @@ window.SYSimulator = (function () {
     scene.add(mouse);
   }
 
+  // Ventilateur stylisé : moyeu + pales dans un groupe rotatif (animation jeu vidéo)
+  function makeFan(radius, bladeCount) {
+    const fan = new THREE.Group();
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.25, radius * 0.25, 0.03, 16), material(0x1f2937));
+    hub.rotation.x = Math.PI / 2;
+    fan.add(hub);
+    for (let i = 0; i < bladeCount; i++) {
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(radius * 0.85, radius * 0.28, 0.008), material(0x64748b));
+      blade.rotation.z = (i * Math.PI * 2) / bladeCount;
+      blade.translateX(radius * 0.5);
+      fan.add(blade);
+    }
+    return fan;
+  }
+
+  // Câble gainé réaliste le long d'une courbe (TubeGeometry)
+  function tubeCable(points, hex) {
+    const curve = new THREE.CatmullRomCurve3(points.map(function (p) { return new THREE.Vector3().fromArray(p); }));
+    const geo = new THREE.TubeGeometry(curve, 24, 0.015, 8, false);
+    return new THREE.Mesh(geo, material(hex));
+  }
+
   // Tour PC ouverte avec composants (carte mère, ventirad, RAM, GPU, alim, câbles)
-  function buildPCCase(scene, position, rotY, opts) {
+  function buildPCCase(scene, position, rotY, opts, fans) {
     opts = opts || {};
     const withGpu = opts.withGpu !== false;
     const g = new THREE.Group();
@@ -238,42 +270,41 @@ window.SYSimulator = (function () {
     addBox(g, 0.05, 1.3, 1.0, -0.425, 0.65, 0, 0xe2e8f0);   // flanc gauche
     // Carte mère
     addBox(g, 0.55, 0.7, 0.04, 0.05, 0.75, -0.3, 0x1f2937);
-    // Ventirad CPU + ventilateur
+    // Ventirad CPU + ventilateur animé
     const cooler = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.12, 24), material(0x334155));
     cooler.rotation.x = Math.PI / 2;
     cooler.position.set(0.05, 0.95, -0.2);
     g.add(cooler);
-    for (let i = 0; i < 5; i++) { // pales du ventilateur
-      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.03, 0.01), material(0x64748b));
-      blade.position.set(0.05, 0.95, -0.135);
-      blade.rotation.z = (i * Math.PI * 2) / 5;
-      blade.translateX(0.07);
-      g.add(blade);
-    }
+    const cpuFan = makeFan(0.15, 5);
+    cpuFan.position.set(0.05, 0.95, -0.135);
+    g.add(cpuFan);
+    if (fans) fans.push(cpuFan);
+    // Ventilateurs de boîtier animés
+    [[-0.25, 0.95, 0.4], [-0.25, 0.3, 0.4]].forEach(function (p) {
+      const caseFan = makeFan(0.12, 5);
+      caseFan.position.set(p[0], p[1], p[2]);
+      g.add(caseFan);
+      if (fans) fans.push(caseFan);
+    });
     // Barrettes RAM
     addBox(g, 0.04, 0.35, 0.08, -0.2, 0.75, -0.25, 0x7c3aed);
     addBox(g, 0.04, 0.35, 0.08, -0.13, 0.75, -0.25, 0x7c3aed);
-    // Carte graphique avec double ventilateur
+    // Carte graphique avec double ventilateur animé
     if (withGpu) {
       addBox(g, 0.5, 0.12, 0.25, 0.05, 0.45, -0.1, 0x111827);
       [-0.12, 0.12].forEach(function (dx) {
-        const fan = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.03, 20), material(0x334155));
-        fan.rotation.x = Math.PI / 2;
+        const fan = makeFan(0.065, 5);
         fan.position.set(0.05 + dx, 0.45, 0.035);
         g.add(fan);
+        if (fans) fans.push(fan);
       });
     }
     // Alimentation + disque dur
     addBox(g, 0.5, 0.25, 0.4, 0, 0.18, -0.2, 0x0f172a);
     addBox(g, 0.35, 0.08, 0.25, 0.2, 0.2, 0.25, 0x334155);
-    // Câbles de connexion (arcs)
-    const cable1 = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.015, 8, 24, Math.PI / 2), material(0xdc2626));
-    cable1.position.set(-0.1, 0.35, -0.1);
-    g.add(cable1);
-    const cable2 = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.015, 8, 24, Math.PI / 2), material(0x111827));
-    cable2.position.set(0.15, 0.4, -0.15);
-    cable2.rotation.y = Math.PI / 2;
-    g.add(cable2);
+    // Câbles de connexion gainés le long de courbes réalistes
+    g.add(tubeCable([[-0.15, 0.3, -0.2], [-0.2, 0.5, -0.1], [0.0, 0.6, -0.25], [0.2, 0.7, -0.3]], 0xdc2626));
+    g.add(tubeCable([[0.1, 0.3, -0.25], [0.25, 0.45, -0.1], [0.3, 0.6, -0.2], [0.28, 0.72, -0.3]], 0x111827));
     g.position.fromArray(position);
     g.rotation.y = rotY || 0;
     scene.add(g);
@@ -322,7 +353,7 @@ window.SYSimulator = (function () {
       scene: null, camera: null, renderer: null, controls: null,
       raycaster: new THREE.Raycaster(),
       pointer: new THREE.Vector2(),
-      wires: [], terminals: [], parts: [],
+      wires: [], terminals: [], parts: [], fans: [],
       currentStep: 0,          // index (0-based) de l'étape en cours
       errors: 0, correct: 0,
       startTime: Date.now(),
@@ -396,7 +427,14 @@ window.SYSimulator = (function () {
     buildRoom(inst.scene);
     buildDeskSetup(inst.scene);
     const isPcTask = config.backdrop === 'pc' || config.backdrop === 'pc-gpu';
-    buildPCCase(inst.scene, isPcTask ? [0, 0, -0.35] : [1.9, 0, -0.5], isPcTask ? 0 : -0.35, { withGpu: config.backdrop !== 'pc-gpu' });
+    buildPCCase(inst.scene, isPcTask ? [0, 0, -0.35] : [1.9, 0, -0.5], isPcTask ? 0 : -0.35, { withGpu: config.backdrop !== 'pc-gpu' }, inst.fans);
+    // Lumières d'ambiance RGB style jeu vidéo (halo écran + casing)
+    const rgbScreen = new THREE.PointLight(0x6366f1, 0.5, 5);
+    rgbScreen.position.set(-1.75, 0.9, 0.2);
+    inst.scene.add(rgbScreen);
+    const rgbCase = new THREE.PointLight(0xa855f7, 0.45, 5);
+    rgbCase.position.set(1.2, 1.1, 0.2);
+    inst.scene.add(rgbCase);
     if (!isPcTask) (Backdrops[config.backdrop] || Backdrops.table)(inst.scene);
     if (config.type === 'wires') buildWires(inst); else buildSequence(inst);
 
@@ -883,6 +921,9 @@ window.SYSimulator = (function () {
         if (t.mesh.material && t.mesh.material.emissive) t.mesh.material.emissiveIntensity = intensity;
       });
     }
+
+    // Animation des ventilateurs (style jeu de simulation)
+    inst.fans.forEach(function (f) { f.rotation.z += 0.15; });
 
     inst.renderer.render(inst.scene, inst.camera);
 
