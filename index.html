@@ -1,94 +1,77 @@
 <!DOCTYPE html>
-<html lang="fr" class="dark">
+<html lang="fr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Skill &amp; You — Apprentissage interactif 3D</title>
-  <meta name="description" content="Skill & You : formation du technicien informatique de proximité — cours pratiques, simulateurs 3D style jeu de simulation et répétition espacée." />
+  <title>Skill &amp; You — Ma Formation | Technicien informatique de proximité</title>
+  <meta name="description" content="Skill & You : portail de formation du technicien informatique de proximité et atelier 3D interactif de simulation PC." />
 
-  <!-- Tailwind CSS (utilitaires) + configuration du mode sombre par classe -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = { darkMode: 'class' };
-  </script>
+  <!-- Styles : thème clair LMS + HUD de l'atelier 3D -->
+  <link rel="stylesheet" href="./css/styles.css" />
 
-  <!-- Styles personnalisés (thèmes clair/sombre, composants) -->
-  <link rel="stylesheet" href="css/styles.css" />
+  <!-- Three.js vendorisé en local : build 100 % statique compatible GitHub Pages -->
+  <script src="./vendor/three.min.js"></script>
+  <script src="./vendor/OrbitControls.js"></script>
+  <script src="./vendor/GLTFLoader.js"></script>
 
-  <!-- Three.js r128 + OrbitControls (caméra orbitale) via CDN -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-
-  <!-- Post-traitements 3D : ambient occlusion (SSAO) + bloom + correction gamma.
-       Chargés avec fallback : le simulateur utilise le rendu direct si absents. -->
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/SSAOShader.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/GammaCorrectionShader.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/Pass.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/MaskPass.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/SSAOPass.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+  <!-- Post-traitements (SSAO + bloom), optionnels avec fallback rendu direct -->
+  <script src="./vendor/shaders/CopyShader.js"></script>
+  <script src="./vendor/shaders/LuminosityHighPassShader.js"></script>
+  <script src="./vendor/shaders/SSAOShader.js"></script>
+  <script src="./vendor/shaders/GammaCorrectionShader.js"></script>
+  <script src="./vendor/postprocessing/Pass.js"></script>
+  <script src="./vendor/postprocessing/EffectComposer.js"></script>
+  <script src="./vendor/postprocessing/RenderPass.js"></script>
+  <script src="./vendor/postprocessing/ShaderPass.js"></script>
+  <script src="./vendor/postprocessing/MaskPass.js"></script>
+  <script src="./vendor/postprocessing/SSAOPass.js"></script>
+  <script src="./vendor/postprocessing/UnrealBloomPass.js"></script>
 </head>
 <body>
   <div id="app">
-    <!-- Panneau latéral de navigation -->
+    <!-- Barre latérale fixe : logo & et navigation -->
     <aside id="sidebar">
-      <a href="#/" class="brand" aria-label="Skill & You — accueil">
-        <span class="brand-logo">S&amp;Y</span>
-        <span class="brand-name">Skill <em>&amp;</em> You</span>
+      <a href="#/formation" class="brand" title="Skill & You">
+        <span class="brand-badge">&amp;</span>
       </a>
       <nav id="main-nav" aria-label="Navigation principale">
-        <a href="#/" data-route="dashboard" class="nav-link">
-          <span class="nav-icon">🏠</span><span>Tableau de bord</span>
-        </a>
-        <a href="#/catalogue" data-route="catalogue" class="nav-link">
-          <span class="nav-icon">📚</span><span>Catalogue</span>
-        </a>
-        <a href="#/routine" data-route="routine" class="nav-link">
-          <span class="nav-icon">📅</span><span>Ma routine</span>
-          <span id="routine-dot" class="nav-dot" title="Révisions dues aujourd'hui" hidden></span>
-        </a>
-        <a href="#/badges" data-route="badges" class="nav-link">
-          <span class="nav-icon">🏅</span><span>Badges</span>
-        </a>
+        <a href="#/formation" data-nav="home" class="nav-icon-btn" title="Ma Formation">🏠</a>
+        <a href="#/formation?phase=2" data-nav="phase2" class="nav-icon-btn" title="Phase 2 — Support utilisateur">🎯</a>
+        <a href="#/formation?phase=1" data-nav="phase1" class="nav-icon-btn" title="Phase 1 — Fondamentaux">📝</a>
+        <a href="#/formation?phase=3" data-nav="phase3" class="nav-icon-btn" title="Phase 3 — Parc informatique">🎓</a>
+        <a href="#/formation?phase=4" data-nav="phase4" class="nav-icon-btn" title="Phase 4 — Perfectionnement">👥</a>
       </nav>
-      <div class="sidebar-footer">
-        <p class="sidebar-hint">Progression sauvegardée<br />dans votre navigateur.</p>
-      </div>
+      <button id="help-btn" class="nav-icon-btn nav-bottom" title="Aide">❓</button>
     </aside>
 
-    <!-- Zone principale -->
+    <!-- Zone principale LMS -->
     <div id="main">
       <header id="topbar">
-        <div id="topbar-title">Tableau de bord</div>
+        <div id="average-badge" class="average-badge" title="Moyenne générale"></div>
         <div class="topbar-actions">
-          <!-- Notifications des simulateurs à réviser -->
-          <div class="notif-wrapper">
-            <button id="notif-btn" class="icon-btn" aria-label="Notifications" title="Notifications">
-              🔔<span id="notif-count" class="notif-count" hidden>0</span>
-            </button>
-            <div id="notif-panel" class="notif-panel" hidden></div>
-          </div>
-          <!-- Bascule thème clair / sombre -->
-          <button id="theme-btn" class="icon-btn" aria-label="Changer de thème" title="Thème clair / sombre">🌙</button>
+          <button id="calendar-btn" class="icon-btn" title="Calendrier">📅</button>
+          <button id="badges-btn" class="icon-btn" title="Badges">⭐</button>
+          <button id="notif-btn" class="icon-btn" title="Notifications">🔔</button>
+          <button id="topbar-help-btn" class="icon-btn" title="Aide">❔</button>
+          <button id="avatar-btn" class="avatar" title="Profil">A</button>
         </div>
       </header>
       <main id="view" tabindex="-1"></main>
     </div>
   </div>
 
-  <!-- Racines des fenêtres modales et des notifications toast -->
+  <!-- Atelier 3D plein écran (monté par le routeur) -->
+  <div id="atelier-root" hidden></div>
+
   <div id="modal-root"></div>
   <div id="toast-root" aria-live="polite"></div>
 
-  <!-- Scripts de l'application (chargés dans l'ordre des dépendances) -->
-  <script src="js/data.js"></script>
-  <script src="js/store.js"></script>
-  <script src="js/simulator.js"></script>
-  <script src="js/app.js"></script>
+  <!-- Scripts applicatifs (dépendances dans l'ordre) -->
+  <script src="./js/data.js"></script>
+  <script src="./js/store.js"></script>
+  <script src="./js/scene3d.js"></script>
+  <script src="./js/models.js"></script>
+  <script src="./js/atelier.js"></script>
+  <script src="./js/app.js"></script>
 </body>
 </html>

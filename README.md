@@ -1,65 +1,61 @@
 # Skill & You
 
-Plateforme d'apprentissage interactive **du technicien informatique de proximité** : cours théoriques visuels, **simulateurs 3D Three.js style jeu de simulation** et **répétition espacée** pour maîtriser les gestes professionnels.
+Portail de formation **« Ma Formation »** du **technicien informatique de proximité**, avec **atelier 3D interactif** de simulation PC (Three.js), compatible **GitHub Pages** (build 100 % statique, chemins relatifs `./`).
 
 ## Fonctionnalités
 
-- **Catalogue de 4 parcours du technicien informatique de proximité** (8 modules) :
-  - 🛠️ **Support Utilisateur** : diagnostic de panne de poste, accompagnement et tickets
-  - 💻 **Matériel & Câblage PC** : câblage de l'alimentation (ATX/CPU/SATA), installation d'une carte graphique PCIe
-  - 🌐 **Réseau & Connectivité** : câblage du switch RJ45, diagnostic Wi-Fi
-  - 💾 **Sauvegarde & Maintenance** : sauvegarde des données, mise à jour des postes du parc
-- **Cycle de leçon en 3 étapes** :
-  1. Cours théorique structuré (sections, points clés, schéma animé) ;
-  2. Simulateur 3D interactif immédiat (caméra orbitale, objets manipulables, feedback visuel et sonore, chronomètre, score de précision) ;
-  3. Validation par **10 répétitions** (compteur 0/10, aides visuelles retirées après 5 réussites).
-- **Routine quotidienne** issue de la répétition espacée (courbe d'Ebbinghaus) : tableau de bord hebdomadaire Lundi → Dimanche, séries de jours consécutifs, badges de maîtrise et notifications des révisions dues.
-- **Progression sauvegardée** dans le `localStorage` du navigateur.
-- Interface responsive avec **thèmes clair / sombre**.
+### Interface principale « Ma Formation »
+- Thème clair (`#F5F7FB`), cartes blanches arrondies, accents indigo.
+- Barre latérale fixe (logo `&`, icônes de navigation avec état actif) et barre supérieure :
+  badge **Moyenne générale /20**, calendrier, badges, notifications, aide, avatar.
+- En-tête avec sous-titre **TP - Technicien informatique de proximité**, dernière activité,
+  bouton **Reprendre là où j'en étais**, bascule **Vue par phase / Vue globale**, recherche.
+- Onglets **Phase 1 → Phase 4** et cartes de compétences avec **anneau de progression vert**,
+  notes /20, modales **Moyenne** et **Détails**, bouton **Atelier 3D** (mis en avant sur la carte Diagnostic).
 
-## Simulateurs 3D
+### Atelier 3D interactif (plein écran)
+- **Exit** pour revenir à Ma Formation (ou touche **Échap**).
+- **Caméra orbitale fluide** + presets : Vue d'ensemble, Intérieur boîtier, GPU / RAM (transitions animées).
+- **HUD style simulation PC** : NIVEAU / BUDGET en haut à droite, panneau **Objectifs**
+  (4 Go de RAM, Boot OS, benchmark 3D) + **PC Status**, barre d'actions
+  **INSTALL (1) / REMOVE (2) / CABLE (3) / POWER (P)** + **B** pour le benchmark.
+- Scénario guidé : retirer la RAM défectueuse → installer la RAM 4 Go → câbler l'alim ATX →
+  boot OS (écran allumé, ventilos accélérés) → benchmark → atelier validé.
+- **Lien pédagogique** : la validation met à jour la **note de la carte** et la **moyenne générale**
+  dans `localStorage`.
+- **Modèles externes .glb/.gltf** avec **fallback procédural** : l'atelier fonctionne
+  immédiatement sans asset, et utilise votre modèle si vous le déposez (voir `assets/models/README.md`).
+- Post-traitements **SSAO + bloom** avec **fallback rendu direct**.
 
-Moteur générique (`js/simulator.js`, Three.js r128 via CDN) avec deux mécaniques data-driven (`js/data.js`) :
+## Arborescence (GitHub Pages)
 
-- **Rendu amélioré** : ombres douces PCFSoft, tone mapping ACES, encodage sRGB, lumière hémisphérique et sol recevant les ombres.
-- **Vue première personne par défaut** (avec parallaxe de tête) ; bascule possible vers la **vue orbitale** via le bouton 🎥.
-- **Environnement « atelier PC »** : pièce avec posters muraux, bureau en bois, moniteur avec papier peint galaxie, clavier et souris, et **tour PC ouverte** avec composants (carte mère, ventirad + ventilateur, barrettes RAM, carte graphique, alimentation, câbles).
-- **Interface de jeu** dans le canevas : bouton **Exit**, badges **NIVEAU / score**, panneau **Objectifs** avec cases vertes (faites) / rouges (en cours), **barre d'actions numérotée** et **statut PC** (En cours → Terminé).
-- **Style jeu de simulation** : ventilateurs animés (CPU, GPU, boîtier), câbles gainés le long de courbes (`TubeGeometry`), lumières d'ambiance RGB, ombres douces et tone mapping ACES.
-- **Post-traitements** : ambient occlusion (SSAO) et bloom sur les écrans/LEDs émissifs, correction gamma, avec **fallback rendu direct** si les modules sont indisponibles.
-- **Détails réalistes** : textures bois procédurales (bureau, sol), clavier à touches individuelles, souris avec molette, lampe de bureau avec spot, LEDs de carte mère.
-- **Animations fluides** : pose des câbles et déplacement des composants en tween easeOutCubic.
+```
+index.html            Coquille LMS + atelier, scripts vendorisés en relatif
+css/styles.css        Thème clair LMS + HUD atelier
+js/data.js            Phases, sections, cartes de compétences, notes
+js/store.js           Progression, notes, ateliers (localStorage)
+js/scene3d.js         Environnement procédural (pièce, bureau, tour PC)
+js/models.js          Chargeur GLTF + fallback procédural
+js/atelier.js         Atelier 3D : caméra, HUD, actions, scénario
+js/app.js             Interface Ma Formation + routeur
+vendor/               Three.js r128, OrbitControls, GLTFLoader, post-traitements
+assets/models/        ← Déposez vos .glb/.gltf ici (voir son README)
+```
 
-- **`wires`** : glisser-déposer de câbles/fils sur les connecteurs correspondants, dans l'ordre (ex. câblage de l'alimentation d'un PC : ATX 24 pins, CPU 8 pins, SATA).
-- **`sequence`** : clics séquentiels sur les composants 3D dans le bon ordre (ex. installation d'une carte graphique PCIe, démontage d'un filtre à huile, tempérage du chocolat avec jauge de température).
+## Lancement / GitHub Pages
 
-Validation d'une répétition : **précision ≥ 80 %**.
-
-## Stack
-
-- HTML5, CSS3 (variables CSS) et Tailwind CSS via CDN
-- JavaScript ES6+ (SPA sans framework, routeur par hash)
-- Three.js r128 + OrbitControls via CDN
-- Effets sonores WebAudio (aucun asset externe)
-
-## Lancement
-
-Aucune compilation : servez le dossier avec un serveur statique puis ouvrez `index.html`, par exemple :
+Aucune compilation. Servez le dossier en statique, par exemple :
 
 ```bash
 python3 -m http.server 8000
 # puis http://localhost:8000
 ```
 
-Une connexion internet est requise pour charger les CDN (Three.js, Tailwind).
+Sur GitHub Pages : **Settings → Pages → Build and deployment → Deploy from a branch**,
+branche servie à la racine (`/`). Three.js est vendorisé dans `vendor/`,
+aucune dépendance CDN n'est requise à l'exécution.
 
-## Structure
+## Assets 3D
 
-```
-index.html        Coquille de la SPA (sidebar, topbar, vues)
-css/styles.css    Thèmes et composants
-js/data.js        Catalogue, contenus théoriques, scénarios 3D
-js/store.js       Progression (localStorage), routine, streaks, badges
-js/simulator.js   Moteur de simulateurs 3D Three.js
-js/app.js         Routeur et vues de l'application
-```
+Voir [`assets/models/README.md`](assets/models/README.md) pour placer vos `.glb/.gltf`
+et obtenir un rendu plus proche de la référence (échelle, orientation, nœuds nommés, textures PBR).
