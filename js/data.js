@@ -1,8 +1,9 @@
 /* ============================================================
    Skill & You — Données de la formation
    TP - Technicien informatique de proximité
-   Phases, sections et cartes de compétences avec notes /20.
-   La moyenne générale des 10 cartes vaut 13,88/20 au départ.
+   Les 4 cartes de la Phase 2 sont liées aux modules de cours
+   (js/coursesData.js) : progression et notes calculées depuis
+   l'état d'avancement des ressources.
    ============================================================ */
 window.SY_DATA = (function () {
   'use strict';
@@ -19,14 +20,12 @@ window.SY_DATA = (function () {
             {
               id: 'outils',
               title: 'Les outils du technicien de proximité',
-              note: 14.10,
-              description: "Tournevis, pince, multimètre, câbleur RJ45 : découvrez l'outillage de base du technicien et apprenez à l'utiliser correctement."
+              description: "Tournevis, pince, multimètre, câbleur RJ45 : l'outillage de base du technicien et son usage correct."
             },
             {
               id: 'securite',
               title: 'Sécurité et bonnes pratiques',
-              note: 13.66,
-              description: "Consignation électrique, ESD (décharge electrostatique), sauvegarde avant intervention : les règles de sécurité essentielles."
+              description: "Consignation électrique, ESD, sauvegarde avant intervention : les règles de sécurité essentielles."
             }
           ]
         }
@@ -42,32 +41,28 @@ window.SY_DATA = (function () {
           cards: [
             {
               id: 'intro-role',
+              moduleId: 1,
               title: 'Introduction au rôle du Technicien informatique de proximité',
-              note: 14.50,
-              atelier: true,
-              description: "Découvrez le métier : accueil de l'utilisateur, diagnostic de proximité, intervention sur poste et relation client."
+              description: "Découvrez le métier et son socle technique : matériel, systèmes d'exploitation, bureautique et hygiène numérique (29 ressources)."
             },
             {
               id: 'gerer-incident',
+              moduleId: 2,
               title: 'Gérer une demande ou un incident et assurer le suivi du parc',
-              note: 13.20,
-              atelier: true,
-              description: "Enregistrez une demande, qualifiez l'incident, tracez les actions dans le ticket et assurez le suivi du parc de postes."
+              description: "Ticketing, ITIL, SLA et gestion de parc : 15 ressources pour tracer et suivre les incidents."
             },
             {
               id: 'assister-utilisateur',
+              moduleId: 3,
               title: "Assister et accompagner l'utilisateur",
-              note: 14.00,
-              atelier: true,
-              description: "Écoute active, reformulation, pédagogie : accompagnez l'utilisateur jusqu'à la résolution de sa demande."
+              description: "Helpdesk, communication et support à distance : 8 ressources pour accompagner l'utilisateur."
             },
             {
               id: 'diagnostiquer',
+              moduleId: 4,
               title: 'Diagnostiquer un incident technique ou applicatif',
-              note: 13.82,
-              atelier: true,
-              featured: true,
-              description: "Méthode de diagnostic sur poste : vérifications matérielle et logicielle, tests et benchmark pour confirmer la résolution."
+              description: "Méthodologie, dépannage OS et matériel : 15 ressources, avec scénarios 3D de diagnostic.",
+              featured: true
             }
           ]
         }
@@ -84,13 +79,11 @@ window.SY_DATA = (function () {
             {
               id: 'installer-poste',
               title: 'Installer et configurer un poste',
-              note: 13.90,
               description: "Montage du matériel, installation du système et configuration initiale d'un poste de travail."
             },
             {
               id: 'sauvegarder',
               title: 'Sauvegarder et restaurer des données',
-              note: 14.02,
               description: "Sauvegarde externalisée, vérification de l'intégrité et restauration des données utilisateur."
             }
           ]
@@ -108,13 +101,11 @@ window.SY_DATA = (function () {
             {
               id: 'reseau',
               title: 'Réseau et connectivité',
-              note: 13.70,
               description: "Câblage RJ45, switch et diagnostic des incidents de connectivité filaire et Wi-Fi."
             },
             {
               id: 'maintenance',
               title: 'Maintenance et mises à jour',
-              note: 13.90,
               description: "Mises à jour système, redémarrages planifiés et vérification du bon fonctionnement des postes."
             }
           ]
@@ -124,11 +115,7 @@ window.SY_DATA = (function () {
   ];
 
   // Modèle 3D externe optionnel : déposez votre .glb/.gltf dans assets/models/
-  // et adaptez ce chemin. Si le fichier est absent ou illisible, le modèle
-  // procédural de secours est utilisé automatiquement (aucune casse).
-  const atelier = {
-    model: './assets/models/pc-atelier.glb'
-  };
+  const atelier = { model: './assets/models/pc-atelier.glb' };
 
   function allCards() {
     const out = [];

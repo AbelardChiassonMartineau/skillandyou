@@ -1,29 +1,38 @@
 /* ============================================================
-   Skill & You — Progression et notes (localStorage)
-   - Notes /20 de chaque carte de compétence
-   - Résultats des ateliers 3D (score + date) qui mettent à jour
-     la note de la carte correspondante et la moyenne générale
+   Skill & You — Progression des cours (localStorage)
+   - Case « Terminé » par ressource (67 cours PDF)
+   - Validation TP 3D par ressource lié à un scénario Three.js
+   - Progression % et note /20 de chaque carte = avancement de
+     son module ; la moyenne générale en découle dynamiquement.
+   L'état initial est calibré pour reproduire la moyenne 13,88/20.
    ============================================================ */
 window.SYStore = (function () {
   'use strict';
 
-  const KEY = 'skillandyou.lms.v2';
+  const KEY = 'skillandyou.lms.v3';
+
+  // Nombre de ressources pré-marquées « terminées » par module
+  // (calibre la moyenne générale initiale à 13,88/20).
+  const SEED_COUNTS = { 1: 22, 2: 9, 3: 6, 4: 10 };
 
   let state = load();
 
   function defaults() {
-    const notes = {};
-    window.SY_DATA.allCards().forEach(function (c) { notes[c.id] = c.note; });
-    return { notes: notes, ateliers: {}, lastActivity: null };
+    const completed = {};
+    window.SY_COURSES.modules.forEach(function (m) {
+      const seed = SEED_COUNTS[m.id] || 0;
+      window.SY_COURSES.byModule(m.id).slice(0, seed).forEach(function (r) {
+        completed[r.file] = true;
+      });
+    });
+    return { completed: completed, tp3d: {}, cardAteliers: {}, lastActivity: null };
   }
 
   function load() {
     try {
       const raw = localStorage.getItem(KEY);
       if (raw) {
-        const loaded = JSON.parse(raw);
-        const base = defaults();
-        const merged = Object.assign(base, loaded);
+        const merged = Object.assign(defaults(), JSON.parse(raw));
         cleanOrphans(merged);
         return merged;
       }
@@ -31,12 +40,9 @@ window.SYStore = (function () {
     return defaults();
   }
 
-  // Retire les notes/ateliers des cartes qui ne existent plus dans le catalogue
   function cleanOrphans(s) {
-    const valid = {};
-    window.SY_DATA.allCards().forEach(function (c) { valid[c.id] = true; });
-    Object.keys(s.notes).forEach(function (id) { if (!valid[id]) delete s.notes[id]; });
-    Object.keys(s.ateliers).forEach(function (id) { if (!valid[id]) delete s.ateliers[id]; });
+    Object.keys(s.completed).forEach(function (f) { if (!window.SY_COURSES.get(f)) delete s.completed[f]; });
+    Object.keys(s.tp3d).forEach(function (f) { if (!window.SY_COURSES.get(f)) delete s.tp3d[f]; });
   }
 
   function save() {
@@ -45,42 +51,67 @@ window.SYStore = (function () {
 
   function getState() { return state; }
 
-  function cardNote(id) {
-    return typeof state.notes[id] === 'number' ? state.notes[id] : 0;
-  }
+  function isCompleted(file) { return !!state.completed[file]; }
 
-  /** Progression verte à 100 % dès que la note est >= 10/20. */
-  function cardProgress(id) {
-    const note = cardNote(id);
-    return note >= 10 ? 100 : Math.max(0, Math.round(note * 10));
-  }
-
-  /** Moyenne générale /20 calculée sur toutes les cartes. */
-  function average() {
-    const cards = window.SY_DATA.allCards();
-    if (!cards.length) return 0;
-    const sum = cards.reduce(function (acc, c) { return acc + cardNote(c.id); }, 0);
-    return Math.round((sum / cards.length) * 100) / 100;
-  }
-
-  function sectionAverage(section) {
-    if (!section.cards.length) return 0;
-    const sum = section.cards.reduce(function (acc, c) { return acc + cardNote(c.id); }, 0);
-    return Math.round((sum / section.cards.length) * 100) / 100;
-  }
-
-  function hasAtelier(id) { return !!state.ateliers[id]; }
-  function getAtelier(id) { return state.ateliers[id] || null; }
-
-  function validatedCount() { return Object.keys(state.ateliers).length; }
-
-  /** Enregistre la validation d'un atelier 3D et met à jour la note de la carte. */
-  function recordAtelier(cardId, score) {
-    state.ateliers[cardId] = { score: score, date: new Date().toISOString() };
-    state.notes[cardId] = score;
+  function toggleCompleted(file) {
+    if (!window.SY_COURSES.get(file)) return;
+    if (state.completed[file]) {
+      delete state.completed[file];
+      delete state.tp3d[file];
+    } else {
+      state.completed[file] = true;
+    }
     state.lastActivity = new Date().toISOString();
     save();
-    return { average: average(), note: cardNote(cardId) };
+  }
+
+  /** Statut affiché : Lu / À faire / Exercice / TP 3D. */
+  function statusOf(resource) {
+    if (state.completed[resource.file]) {
+      return state.tp3d[resource.file] ? 'tp3d' : 'lu';
+    }
+    return resource.type === 'exercices' ? 'exercice' : 'todo';
+  }
+
+  /** Statistiques d'un module : progression % et note /20. */
+  function moduleStats(moduleId) {
+    const resources = window.SY_COURSES.byModule(moduleId);
+    const total = resources.length;
+    const done = resources.filter(function (r) { return state.completed[r.file]; }).length;
+    const progress = total ? Math.round((done / total) * 100) : 0;
+    const note = total ? Math.round((done / total) * 2000) / 100 : 0;
+    return { total: total, done: done, progress: progress, note: note };
+  }
+
+  /** Moyenne générale /20 = moyenne des notes des 4 modules. */
+  function average() {
+    const notes = window.SY_COURSES.modules.map(function (m) { return moduleStats(m.id).note; });
+    const sum = notes.reduce(function (a, b) { return a + b; }, 0);
+    return Math.round((sum / notes.length) * 100) / 100;
+  }
+
+  /** Validation d'un TP 3D lié à une ressource de cours. */
+  function recordTp3d(file, score) {
+    if (!window.SY_COURSES.get(file)) return;
+    state.tp3d[file] = { score: score, date: new Date().toISOString() };
+    state.completed[file] = true;
+    state.lastActivity = new Date().toISOString();
+    save();
+  }
+
+  function getTp3d(file) { return state.tp3d[file] || null; }
+
+  /** Validation d'un atelier depuis une carte (badge de la carte). */
+  function recordCardAtelier(cardId, score) {
+    state.cardAteliers[cardId] = { score: score, date: new Date().toISOString() };
+    state.lastActivity = new Date().toISOString();
+    save();
+  }
+
+  function getCardAtelier(cardId) { return state.cardAteliers[cardId] || null; }
+
+  function validatedCount() {
+    return Object.keys(state.tp3d).length + Object.keys(state.cardAteliers).length;
   }
 
   function lastActivityLabel() {
@@ -93,14 +124,16 @@ window.SYStore = (function () {
   return {
     KEY: KEY,
     getState: getState,
-    cardNote: cardNote,
-    cardProgress: cardProgress,
+    isCompleted: isCompleted,
+    toggleCompleted: toggleCompleted,
+    statusOf: statusOf,
+    moduleStats: moduleStats,
     average: average,
-    sectionAverage: sectionAverage,
-    hasAtelier: hasAtelier,
-    getAtelier: getAtelier,
+    recordTp3d: recordTp3d,
+    getTp3d: getTp3d,
+    recordCardAtelier: recordCardAtelier,
+    getCardAtelier: getCardAtelier,
     validatedCount: validatedCount,
-    recordAtelier: recordAtelier,
     lastActivityLabel: lastActivityLabel
   };
 })();

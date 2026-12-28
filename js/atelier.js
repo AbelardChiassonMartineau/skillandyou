@@ -4,7 +4,8 @@
    - HUD style simulation PC : Exit, NIVEAU/BUDGET, Objectifs,
      PC Status, barre d'actions INSTALL / REMOVE / CABLE / POWER
      avec raccourcis clavier (1, 2, 3, P, B, Échap)
-   - Scénario guidé : RAM → câblage → boot OS → benchmark
+   - Scénarios adaptables : montage composants, upgrade RAM,
+     diagnostic panne matérielle
    - Validation : callback onComplete (progression localStorage)
    ============================================================ */
 window.SYAtelier = (function () {
@@ -12,14 +13,56 @@ window.SYAtelier = (function () {
 
   let inst = null;
 
-  /* ---------- Scénario guidé ---------- */
-  const STEPS = [
-    { id: 'remove-ram', action: 'REMOVE', msg: 'Ancienne barrette RAM retirée (+20 $ de revente)' },
-    { id: 'install-ram', action: 'INSTALL', msg: 'Nouvelle barrette RAM 4 Go installée (-40 $)' },
-    { id: 'cable-atx', action: 'CABLE', msg: "Alimentation 24 pins ATX branchée" },
-    { id: 'boot', action: 'POWER', msg: 'PC démarré : Boot OS validé !' },
-    { id: 'benchmark', action: 'BENCH', msg: "Lancez le benchmark : touche B ou clic sur l'écran" }
-  ];
+  /* ---------- Scénarios 3D adaptables ---------- */
+  const SCENARIOS = {
+    upgrade: {
+      label: 'Mise à niveau RAM',
+      firstObjective: 'Passer à 4 Go de RAM',
+      initial: function (i) {
+        if (i.ramOld) i.ramOld.visible = true;
+        if (i.ramNew) i.ramNew.visible = false;
+        if (i.atxCable) i.atxCable.visible = false;
+        if (i.gpu) i.gpu.visible = true;
+      },
+      steps: [
+        { id: 'remove-ram', action: 'REMOVE', msg: 'Ancienne barrette RAM retirée (+20 $ de revente)' },
+        { id: 'install-ram', action: 'INSTALL', msg: 'Nouvelle barrette RAM 4 Go installée (-40 $)' },
+        { id: 'cable-atx', action: 'CABLE', msg: "Alimentation 24 pins ATX branchée" },
+        { id: 'boot', action: 'POWER', msg: 'PC démarré : Boot OS validé !' },
+        { id: 'benchmark', action: 'BENCH', msg: "Lancez le benchmark : touche B ou clic sur l'écran" }
+      ]
+    },
+    montage: {
+      label: 'Montage / identification des composants',
+      firstObjective: 'Installer la carte graphique (GPU)',
+      initial: function (i) {
+        if (i.gpu) i.gpu.visible = false;
+        if (i.atxCable) i.atxCable.visible = false;
+        if (i.ramNew) i.ramNew.visible = false;
+      },
+      steps: [
+        { id: 'install-gpu', action: 'INSTALL', msg: 'Carte graphique installée dans le slot PCIe' },
+        { id: 'cable-atx', action: 'CABLE', msg: "Câbles d'alimentation branchés" },
+        { id: 'boot', action: 'POWER', msg: 'PC démarré : Boot OS validé !' },
+        { id: 'benchmark', action: 'BENCH', msg: "Lancez le benchmark : touche B ou clic sur l'écran" }
+      ]
+    },
+    diagnostic: {
+      label: 'Diagnostic panne matérielle',
+      firstObjective: 'Remplacer le composant défectueux',
+      initial: function (i) {
+        if (i.ramOld) i.ramOld.visible = true;
+        if (i.ramNew) i.ramNew.visible = false;
+        if (i.atxCable) i.atxCable.visible = true; // poste déjà câblé pour le diagnostic
+      },
+      steps: [
+        { id: 'remove-ram', action: 'REMOVE', msg: 'Composant défectueux retiré (+20 $ de revente)' },
+        { id: 'install-ram', action: 'INSTALL', msg: 'Composant neuf installé (-40 $)' },
+        { id: 'boot', action: 'POWER', msg: 'Test de boot OS réussi !' },
+        { id: 'benchmark', action: 'BENCH', msg: "Lancez le diagnostic / benchmark : touche B ou clic sur l'écran" }
+      ]
+    }
+  };
 
   const PRESETS = {
     overview: { pos: [2.6, 1.9, 3.0], target: [0, 0.6, -0.3] },
@@ -63,20 +106,32 @@ window.SYAtelier = (function () {
   };
 
   /* ---------- Construction de l'instance ---------- */
-  function create(container, cardId, callbacks) {
+  function create(container, options, callbacks) {
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
+    const scenarioKey = SCENARIOS[options.scenario] ? options.scenario : 'upgrade';
+    const scenario = SCENARIOS[scenarioKey];
 
     const i = {
-      container: container, cardId: cardId, callbacks: callbacks || {},
+      container: container,
+      options: options,
+      callbacks: callbacks || {},
+      scenarioKey: scenarioKey,
+      scenario: scenario,
+      steps: scenario.steps,
       scene: null, camera: null, renderer: null, controls: null, composer: null,
       raycaster: new THREE.Raycaster(), pointer: new THREE.Vector2(),
       fans: [], fanSpeed: 0.15,
       currentStep: 0, errors: 0, budget: 120, booted: false,
       benchRunning: false, benchStart: 0,
       finished: false, disposed: false, startTime: Date.now(),
-      cameraTween: null, rafId: null, hud: {}, downPos: null, moved: false
+      cameraTween: null, rafId: null, hud: {}, downPos: null, moved: false,
+      bootDoneAt: 0, firstDoneAt: 0
     };
+
+    // Objectives dynamiques calculés depuis les étapes du scénario
+    i.firstDoneAt = i.steps.findIndex(function (s) { return s.id === 'install-ram' || s.id === 'install-gpu'; }) + 1;
+    i.bootDoneAt = i.steps.findIndex(function (s) { return s.id === 'boot'; }) + 1;
 
     i.scene = new THREE.Scene();
     i.scene.background = new THREE.Color(0x11161f);
@@ -139,11 +194,13 @@ window.SYAtelier = (function () {
     i.ramOld = i.scene.getObjectByName('ram-old');
     i.ramNew = i.scene.getObjectByName('ram-new');
     i.atxCable = i.scene.getObjectByName('atx-cable');
+    i.gpu = i.scene.getObjectByName('gpu');
 
     i.scene.traverse(function (o) {
       if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
     });
 
+    scenario.initial(i); // état initial propre au scénario
     buildHud(i);
     updateHud(i);
     bindEvents(i);
@@ -159,24 +216,24 @@ window.SYAtelier = (function () {
     if (!url || !window.SYModels) return;
     window.SYModels.tryLoad(url, function (gltf) {
       if (i.disposed) return;
-      i.pcCase.visible = false; // le modèle externe remplace le procedural
+      i.pcCase.visible = false;
       const model = gltf.scene;
       model.position.set(0, 0, -0.35);
       i.scene.add(model);
-      // Réutilise les nœuds nommés du modèle externe pour le scénario, si présents
       ['ram-old', 'ram-new', 'atx-cable', 'gpu', 'monitor-screen'].forEach(function (name) {
         const node = model.getObjectByName(name);
         if (!node) return;
         if (name === 'ram-old') i.ramOld = node;
         if (name === 'ram-new') i.ramNew = node;
         if (name === 'atx-cable') i.atxCable = node;
+        if (name === 'gpu') i.gpu = node;
         if (name === 'monitor-screen') i.screen = node;
       });
       i.modelLoaded = true;
       if (i.callbacks.onModel) i.callbacks.onModel(true);
     }, function () {
       if (i.disposed) return;
-      i.modelLoaded = false; // fallback procédural conservé
+      i.modelLoaded = false;
       if (i.callbacks.onModel) i.callbacks.onModel(false);
     });
   }
@@ -188,11 +245,10 @@ window.SYAtelier = (function () {
     const exit = document.createElement('button');
     exit.className = 'atelier-exit';
     exit.textContent = 'Exit';
-    exit.title = 'Retour à Ma Formation (Échap)';
+    exit.title = 'Retour (Échap)';
     exit.addEventListener('click', function () { if (i.callbacks.onExit) i.callbacks.onExit(); });
     c.appendChild(exit);
 
-    // Presets de caméra
     const presets = document.createElement('div');
     presets.className = 'atelier-presets';
     [['overview', "Vue d'ensemble"], ['interior', 'Intérieur boîtier'], ['gpuRam', 'GPU / RAM']].forEach(function (p) {
@@ -204,20 +260,18 @@ window.SYAtelier = (function () {
     });
     c.appendChild(presets);
 
-    // NIVEAU / BUDGET en haut à droite
     const stats = document.createElement('div');
     stats.className = 'atelier-stats';
     stats.innerHTML = '<div class="atelier-level">NIVEAU 3</div><div class="atelier-budget">$ <span data-hud="budget">120</span></div>';
     c.appendChild(stats);
     i.hud.budget = stats.querySelector('[data-hud="budget"]');
 
-    // Panneau Objectifs + PC Status
     const objectives = document.createElement('div');
     objectives.className = 'atelier-objectives';
     objectives.innerHTML =
-      '<div class="ao-head"><span class="ao-wrench">🔧</span><div><strong>Atelier Skill &amp; You</strong><br><span>Mise à niveau demandée</span></div></div>' +
+      '<div class="ao-head"><span class="ao-wrench">🔧</span><div><strong>Atelier Skill &amp; You</strong><br><span>' + i.scenario.label + '</span></div></div>' +
       '<div class="ao-section"><h4>Objectifs :</h4><ul>' +
-      '<li data-obj="ram"><span class="obj-box"></span>Passer à 4 Go de RAM</li>' +
+      '<li data-obj="first"><span class="obj-box"></span>' + i.scenario.firstObjective + '</li>' +
       '<li data-obj="boot"><span class="obj-box"></span>Le PC peut démarrer sur l\'OS</li>' +
       '<li data-obj="bench"><span class="obj-box"></span>Lancer le benchmark 3D</li>' +
       '</ul></div>' +
@@ -228,7 +282,6 @@ window.SYAtelier = (function () {
     i.hud.status = objectives.querySelector('[data-hud="status"]');
     i.hud.statusBox = objectives.querySelector('[data-hud="status-box"]');
 
-    // Barre d'actions avec raccourcis clavier
     const actions = document.createElement('div');
     actions.className = 'atelier-actions';
     [['INSTALL', '1', '📥'], ['REMOVE', '2', '📤'], ['CABLE', '3', '🔌'], ['POWER', 'P', '⏻']].forEach(function (a) {
@@ -261,24 +314,20 @@ window.SYAtelier = (function () {
   function updateHud(i) {
     if (i.disposed) return;
     i.hud.budget.textContent = i.budget;
-    const ramDone = i.currentStep >= 2;
-    const bootDone = i.booted;
-    const benchDone = i.finished;
-    setObj(i, 'ram', ramDone);
-    setObj(i, 'boot', bootDone);
-    setObj(i, 'bench', benchDone);
+    setObj(i, 'first', i.currentStep >= i.firstDoneAt);
+    setObj(i, 'boot', i.booted);
+    setObj(i, 'bench', i.finished);
 
     let status = 'Boîtier incomplet';
     let ok = false;
     if (i.finished) { status = 'Validé ✓'; ok = true; }
     else if (i.benchRunning) { status = 'Benchmark en cours…'; }
     else if (i.booted) { status = "OS démarré — lancez le benchmark (B)"; }
-    else if (i.currentStep >= 3) { status = 'Prêt au démarrage (POWER)'; }
+    else if (i.currentStep >= i.bootDoneAt - 1) { status = 'Prêt au démarrage (POWER)'; }
     i.hud.status.textContent = status;
-    i.hud.statusBox.className = 'obj-box' + (ok ? ' box-done' : ' box-todo');
+    i.hud.statusBox.className = 'obj-box ' + (ok ? 'box-done' : 'box-todo');
 
-    // Barre d'actions : l'action attendue est surlignée
-    const expected = !i.finished && i.currentStep < STEPS.length ? STEPS[i.currentStep].action : null;
+    const expected = !i.finished && i.currentStep < i.steps.length ? i.steps[i.currentStep].action : null;
     i.hud.actions.querySelectorAll('[data-action]').forEach(function (b) {
       b.classList.toggle('active', b.getAttribute('data-action') === expected);
     });
@@ -288,15 +337,14 @@ window.SYAtelier = (function () {
     const li = i.hud.objectives.querySelector('[data-obj="' + key + '"]');
     if (!li) return;
     li.classList.toggle('done', done);
-    const box = li.querySelector('.obj-box');
-    box.className = 'obj-box ' + (done ? 'box-done' : 'box-todo');
+    li.querySelector('.obj-box').className = 'obj-box ' + (done ? 'box-done' : 'box-todo');
   }
 
   /* ---------- Logique du scénario ---------- */
   function doAction(i, action) {
     if (i.finished || i.disposed) return;
     Sound.ensure();
-    const step = STEPS[i.currentStep];
+    const step = i.steps[i.currentStep];
     if (!step) return;
 
     if (step.action === 'BENCH') {
@@ -306,15 +354,15 @@ window.SYAtelier = (function () {
     }
     if (action !== step.action) { wrongAction(i, step); return; }
 
-    // Effet 3D de l'action réussie
     if (step.id === 'remove-ram' && i.ramOld) { i.ramOld.visible = false; i.budget += 20; }
     if (step.id === 'install-ram' && i.ramNew) { i.ramNew.visible = true; i.budget -= 40; }
+    if (step.id === 'install-gpu' && i.gpu) { i.gpu.visible = true; }
     if (step.id === 'cable-atx' && i.atxCable) { i.atxCable.visible = true; }
     if (step.id === 'boot' && i.screen) {
       i.booted = true;
       i.screen.material.map = i.screen.userData.wallpaper;
       i.screen.material.needsUpdate = true;
-      i.fanSpeed = 0.35; // ventilos accélérés au boot
+      i.fanSpeed = 0.35;
     }
 
     Sound.success();
@@ -326,7 +374,7 @@ window.SYAtelier = (function () {
   function wrongAction(i, step) {
     i.errors += 1;
     Sound.error();
-    hudMessage(i, 'Action incorrecte : utilisez ' + step.action + ' (' + step.label + ')');
+    hudMessage(i, 'Action incorrecte : utilisez ' + step.action);
   }
 
   function startBenchmark(i) {
@@ -345,7 +393,9 @@ window.SYAtelier = (function () {
     const result = {
       score: Math.max(10, 20 - i.errors * 2),
       errors: i.errors,
-      timeMs: Date.now() - i.startTime
+      timeMs: Date.now() - i.startTime,
+      resourceId: i.options.resourceId || null,
+      cardId: i.options.cardId || null
     };
     updateHud(i);
 
@@ -354,7 +404,7 @@ window.SYAtelier = (function () {
     overlay.innerHTML =
       '<div class="ao-big">🎉</div><h2>Atelier validé !</h2>' +
       '<p>Note : <strong>' + result.score + '/20</strong> · Erreurs : <strong>' + result.errors +
-      '</strong> · La note de la carte a été mise à jour.</p>';
+      '</strong> · La progression a été mise à jour.</p>';
     const actions = document.createElement('div');
     actions.className = 'ao-actions';
     const replay = document.createElement('button');
@@ -363,7 +413,7 @@ window.SYAtelier = (function () {
     replay.addEventListener('click', function () { if (i.callbacks.onReplay) i.callbacks.onReplay(); });
     const exit = document.createElement('button');
     exit.className = 'btn-primary-light';
-    exit.textContent = 'Retour à Ma Formation →';
+    exit.textContent = 'Retour →';
     exit.addEventListener('click', function () { if (i.callbacks.onExit) i.callbacks.onExit(); });
     actions.appendChild(replay);
     actions.appendChild(exit);
@@ -424,8 +474,8 @@ window.SYAtelier = (function () {
       if (dx * dx + dy * dy > 36) i.moved = true;
     };
     i.onUp = function (e) {
-      // Clic sur l'écran = lancer le benchmark quand c'est l'étape attendue
-      if (!i.moved && i.downPos && i.currentStep === 4 && i.screen && !i.finished) {
+      const benchStep = i.steps[i.currentStep];
+      if (!i.moved && i.downPos && benchStep && benchStep.action === 'BENCH' && i.screen && !i.finished) {
         const rect = dom.getBoundingClientRect();
         i.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
         i.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -465,7 +515,6 @@ window.SYAtelier = (function () {
 
     i.controls.update();
 
-    // Transition fluide des presets de caméra
     if (i.cameraTween) {
       const tw = i.cameraTween;
       const t = Math.min(1, (Date.now() - tw.start) / tw.duration);
@@ -475,21 +524,18 @@ window.SYAtelier = (function () {
       if (t >= 1) i.cameraTween = null;
     }
 
-    // Ventilateurs
     i.fans.forEach(function (f) { f.rotation.z += i.fanSpeed; });
 
-    // Benchmark
     if (i.benchRunning) {
       const p = Math.min(1, (Date.now() - i.benchStart) / 3000);
       i.hud.status.textContent = 'Benchmark en cours… ' + Math.round(p * 100) + ' %';
       if (p >= 1) {
         i.benchRunning = false;
-        i.currentStep = STEPS.length;
+        i.currentStep = i.steps.length;
         finish(i);
       }
     }
 
-    // Rendu avec fallback direct
     try {
       if (i.composer) i.composer.render();
       else i.renderer.render(i.scene, i.camera);
@@ -516,13 +562,13 @@ window.SYAtelier = (function () {
   }
 
   return {
-    mount: function (container, cardId, callbacks) {
+    mount: function (container, options, callbacks) {
       this.unmount();
       if (typeof THREE === 'undefined') {
         container.innerHTML = '<div class="sim-error-msg">Three.js n\'a pas pu être chargé (fichiers vendor/ manquants).</div>';
         return null;
       }
-      inst = create(container, cardId, callbacks);
+      inst = create(container, options || {}, callbacks);
       return inst;
     },
     unmount: function () {
