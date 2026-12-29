@@ -737,13 +737,13 @@ function createOSScreen(engine, scenario, callbacks) {
     ['cours', 'Cours dédié']
   ];
 
+  const checklistKey = 'skillandyou.checklist.' + scenario.pdf;
+
   const ui = {
     activeTab: 'bios',
     terminalLines: ['Skill&You Terminal Diag — tapez help pour la liste des commandes.'],
     checklist: loadChecklist()
   };
-
-  const checklistKey = 'skillandyou.checklist.' + scenario.pdf;
 
   function loadChecklist() {
     try { return JSON.parse(localStorage.getItem(checklistKey)) || {}; } catch (e) { return {}; }
@@ -1112,7 +1112,7 @@ function create(container, options, callbacks) {
   container.appendChild(canvasWrap);
   canvasWrap.appendChild(i.renderer.domElement);
 
-  i.controls = new THREE.OrbitControls(i.camera, i.renderer.domElement);
+  i.controls = new OrbitControls(i.camera, i.renderer.domElement);
   i.controls.target.fromArray(PRESETS.overview.target);
   i.controls.enableDamping = true;
   i.controls.update();
