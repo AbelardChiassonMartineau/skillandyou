@@ -1,18 +1,17 @@
-( function () {
-
-	/**
+/**
  * Gamma Correction Shader
  * http://en.wikipedia.org/wiki/gamma_correction
  */
-	const GammaCorrectionShader = {
-		uniforms: {
-			'tDiffuse': {
-				value: null
-			}
-		},
-		vertexShader:
-  /* glsl */
-  `
+
+const GammaCorrectionShader = {
+
+	uniforms: {
+
+		'tDiffuse': { value: null }
+
+	},
+
+	vertexShader: /* glsl */`
 
 		varying vec2 vUv;
 
@@ -22,9 +21,8 @@
 			gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
 
 		}`,
-		fragmentShader:
-  /* glsl */
-  `
+
+	fragmentShader: /* glsl */`
 
 		uniform sampler2D tDiffuse;
 
@@ -37,8 +35,7 @@
 			gl_FragColor = LinearTosRGB( tex ); // optional: LinearToGamma( tex, float( GAMMA_FACTOR ) );
 
 		}`
-	};
 
-	THREE.GammaCorrectionShader = GammaCorrectionShader;
+};
 
-} )();
+export { GammaCorrectionShader };

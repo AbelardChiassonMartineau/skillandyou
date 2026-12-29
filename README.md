@@ -1,6 +1,6 @@
 # Skill & You
 
-Portail de formation **« Ma Formation »** du **technicien informatique de proximité**, avec **atelier 3D interactif** de simulation PC (Three.js), **67 ressources de cours PDF** et progression sauvegardée. Compatible **GitHub Pages** (build 100 % statique, chemins relatifs `./`).
+Portail de formation **« Ma Formation »** du **technicien informatique de proximité**, avec **Atelier 3D PC & OS** (Three.js ES modules), **67 ressources de cours PDF** et progression sauvegardée. Compatible **GitHub Pages** (build 100 % statique, chemins relatifs `./`, importmap).
 
 ## Fonctionnalités
 
@@ -11,33 +11,42 @@ Portail de formation **« Ma Formation »** du **technicien informatique de prox
 - Onglets **Phase 1 → Phase 4** ; la Phase 2 regroupe les 4 cartes de compétences avec anneau de progression, note /20 et bouton **Atelier 3D** (mis en avant sur la carte Diagnostic).
 
 ### Intégration des 67 ressources de cours
-- `js/coursesData.js` contient les **67 ressources** réparties en 4 modules (29 / 15 / 8 / 15).
-- Clic sur **Détails** d'une carte → page du module avec la **liste complète des cours PDF**.
-- Chaque ressource : **case « Terminé »**, statut (**Lu / À faire / Exercice / TP 3D**), type, nombre de pages, **lien PDF** (`./cours/<NOM_FICHIER>.PDF`).
-- **Cases « Terminé »** : recalculent dynamiquement la **progression % de la carte**, sa **note /20** et la **moyenne générale** (sauvegardé dans `localStorage`).
+- `js/coursesData.js` : **67 ressources** réparties en 4 modules (29 / 15 / 8 / 15).
+- Clic sur **Détails** → page du module avec la **liste complète des cours PDF**.
+- Chaque ressource : **case « Terminé »**, statut (**Lu / À faire / Exercice / TP 3D**), type, pages, **lien PDF** (`./cours/<NOM_FICHIER>.PDF`).
+- Les cases **recalculent dynamiquement** la progression %, la note /20 de la carte et la **moyenne générale** (`localStorage`).
 - **Recherche instantanée** et **filtres par type** : Tous, Cours, Exercices / Études de cas, Mémos, Ateliers 3D.
-- Les 4 ressources marquées **[Lien Atelier 3D]** ouvrent directement la scène Three.js avec le **scénario adapté** (montage GPU, upgrade RAM, diagnostic panne).
 
-### Atelier 3D interactif (plein écran)
-- **Exit** (ou Échap), **caméra orbitale fluide + presets** animés (Vue d'ensemble, Intérieur boîtier, GPU / RAM).
-- HUD : **NIVEAU / BUDGET**, panneau **Objectifs** + **PC Status**, barre d'actions **INSTALL (1) / REMOVE (2) / CABLE (3) / POWER (P)** + **B** benchmark.
-- Scénario guidé : retrait/installation de composant → câblage → boot OS (écran allumé, ventilos accélérés) → benchmark → validation qui met à jour la progression.
-- **Modèles externes .glb/.gltf** avec **fallback procédural** (`assets/models/`).
+### Atelier 3D PC & OS (ES modules)
+- **Rendu PBR** : `ACESFilmicToneMapping`, `PCFSoftShadowMap`, environnement réflexif **PMREMGenerator + RoomEnvironment**, bureau bois, mur atelier, **moniteur à texture Canvas dynamique**.
+- **Modèles** : chargement `.glb/.gltf` via `GLTFLoader` + **fallback procédural détaillé** (boîtier, carte mère, CPU + ventirad, RAM, GPU PCIe, alim, SSD/HDD, câbles ATX/PCIe/SATA).
+- **Moteur matériel `pcEngine`** : compatibilité RAM, alimentation (watts), câbles, température/throttling, **codes POST/BIOS**, commandes de diagnostic, brouillon de ticket.
+- **Écran OS interactif** (clic sur le moniteur ou **Zoom Écran**) avec 4 onglets :
+  - **BIOS / UEFI** : détection RAM/stockage, ordre de boot, XMP ;
+  - **Terminal Diag** : `help`, `sysinfo`, `memtest`, `diskcheck`, `ipconfig` / `ip a`, `benchmark` ;
+  - **Ticketing / KB** : brouillon GLPI/Jira lié à la panne ;
+  - **Cours dédié** : lien PDF + checklist des notions clés (persistée).
+- **HUD** : Exit, **NIVEAU / BUDGET**, panneau **Objectifs** (vert/rouge) + **PC Status** (`Incomplete case`, `Missing GPU power`, `RAM < 4 GB`, `Boot OK`…), barre **INSTALL (1) / REMOVE (2) / CABLE (3) / POWER (P)** + **B** benchmark, presets **Vue d'ensemble / Intérieur boîtier / Écran OS**.
+- **Scénarios liés aux cours** (`src/scenarios.js`) : montage composants, diagnostic panne matérielle, dépannage OS & Terminal.
+- **Progression et objectifs persistés** en `localStorage` (reprise de scénario) et **validation qui met à jour la carte** correspondante de Ma Formation.
 - Post-traitements **SSAO + bloom** avec **fallback rendu direct**.
 
 ## Arborescence (GitHub Pages)
 
 ```
-index.html            Coquille LMS + atelier, scripts vendorisés en relatif
-css/styles.css        Thème clair LMS + pages de cours + HUD atelier
+index.html            Coquille LMS + importmap ES modules
+src/main.js           Point d'entrée : LMS, pages de cours, routeur
+src/atelier.js        Atelier 3D : rendu, HUD, raycasting, scénarios
+src/scene3d.js        Environnement PBR + modèles procéduraux
+src/pcEngine.js       Moteur matériel PC & OS (POST, commandes, ticket)
+src/osScreen.js       Écran OS : texture 3D + Zoom Écran (4 onglets)
+src/scenarios.js      Scénarios liés aux cours
+src/styles.css        Thèmes LMS + cours + atelier + écran OS
 js/data.js            Phases, sections, cartes de compétences
 js/coursesData.js     Les 67 ressources PDF (4 modules)
 js/store.js           Progression, cases Terminé, TP 3D (localStorage)
-js/scene3d.js         Environnement procédural (pièce, bureau, tour PC)
-js/models.js          Chargeur GLTF + fallback procédural
-js/atelier.js         Atelier 3D : caméra, HUD, scénarios, actions
-js/app.js             Interface Ma Formation, pages de cours, routeur
-vendor/               Three.js r128, OrbitControls, GLTFLoader, post-traitements
+vendor/               Three.js ES modules + addons (OrbitControls,
+                      GLTFLoader, RoomEnvironment, post-traitements)
 cours/                ← Déposez les 67 PDF ici (liste dans son README)
 assets/models/        ← Déposez vos .glb/.gltf ici
 ```
@@ -51,7 +60,7 @@ python3 -m http.server 8000
 # puis http://localhost:8000
 ```
 
-Sur GitHub Pages : **Settings → Pages → Deploy from a branch**, branche servie à la racine (`/`). Three.js est vendorisé dans `vendor/`, aucune dépendance CDN n'est requise.
+Sur GitHub Pages : **Settings → Pages → Deploy from a branch**, branche servie à la racine (`/`). Three.js est vendorisé en ES modules dans `vendor/`, aucune dépendance CDN n'est requise.
 
 ## Assets
 
