@@ -823,3 +823,17 @@ body {
 .os-checklist label { display: flex; gap: 8px; align-items: center; font-size: 14px; cursor: pointer; }
 .os-checklist input { accent-color: #4f46e5; width: 16px; height: 16px; }
 .atelier-zoom { background: #4f46e5 !important; color: #fff !important; }
+
+/* Chargement lazy de l'atelier 3D */
+.atelier-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  color: #e2e8f0;
+  background: #0b1120;
+  font-size: 16px;
+}

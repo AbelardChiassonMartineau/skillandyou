@@ -4,12 +4,21 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Skill &amp; You — Ma Formation | Technicien informatique de proximité</title>
-  <meta name="description" content="Skill & You : portail de formation du technicien informatique de proximité et atelier 3D PC & OS interactif." />
+  <meta name="description" content="Skill & You : portail de formation du technicien informatique de proximité — 67 cours PDF, progression sauvegardée et atelier 3D PC & OS interactif." />
+
+  <!-- OpenGraph / réseaux sociaux -->
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="fr_FR" />
+  <meta property="og:site_name" content="Skill & You" />
+  <meta property="og:title" content="Skill & You — Ma Formation | Technicien informatique de proximité" />
+  <meta property="og:description" content="67 cours PDF, progression sauvegardée et atelier 3D PC & OS interactif pour le technicien informatique de proximité." />
+  <meta property="og:url" content="https://abelardchiassonmartineau.github.io/skillandyou/" />
+  <meta name="twitter:card" content="summary" />
 
   <!-- Styles application + atelier 3D + écran OS -->
-  <link rel="stylesheet" href="./src/styles.css" />
+  <link rel="stylesheet" href="./styles.css" />
 
-  <!-- Importmap ES modules : Three.js vendorisé en local (GitHub Pages statique) -->
+  <!-- Importmap : utile uniquement pour l'atelier 3D lazy-loadé (module atelier3d.js) -->
   <script type="importmap">
   {
     "imports": {
@@ -47,22 +56,27 @@
           <button id="avatar-btn" class="avatar" title="Profil">A</button>
         </div>
       </header>
-      <main id="view" tabindex="-1"></main>
+      <main id="view" tabindex="-1">
+        <!-- Contenu de secours statique : évite une coquille vide si le JS est bloqué -->
+        <div class="card section-card">
+          <h1 class="page-title">Skill &amp; You</h1>
+          <p class="page-sub">TP - Technicien informatique de proximité</p>
+          <p>Chargement de votre formation… Si cette page reste bloquée, activez JavaScript ou rechargez la page.</p>
+          <noscript><p>JavaScript est désactivé : activez-le pour accéder aux cours et à l'atelier 3D.</p></noscript>
+        </div>
+      </main>
     </div>
   </div>
 
-  <!-- Atelier 3D PC & OS plein écran (monté par le routeur) -->
+  <!-- Atelier 3D plein écran (module lazy-loadé par app.js) -->
   <div id="atelier-root" hidden></div>
 
   <div id="modal-root"></div>
   <div id="toast-root" aria-live="polite"></div>
 
-  <!-- Données et progression (scripts classiques, globaux) -->
-  <script src="./js/data.js"></script>
-  <script src="./js/coursesData.js"></script>
-  <script src="./js/store.js"></script>
-
-  <!-- Application ES modules -->
-  <script type="module" src="./src/main.js"></script>
+  <!-- Données (67 cours + cartes) puis application classique :
+       le LMS se rend immédiatement, sans attendre Three.js. -->
+  <script src="./coursesData.js"></script>
+  <script src="./app.js"></script>
 </body>
 </html>

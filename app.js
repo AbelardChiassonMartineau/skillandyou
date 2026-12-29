@@ -1,9 +1,165 @@
 /* ============================================================
+   Skill & You — Progression des cours (localStorage)
+   - Case « Terminé » par ressource (67 cours PDF)
+   - Validation TP 3D par ressource lié à un scénario Three.js
+   - Progression % et note /20 de chaque carte = avancement de
+     son module ; la moyenne générale en découle dynamiquement.
+   L'état initial est calibré pour reproduire la moyenne 13,88/20.
+   ============================================================ */
+window.SYStore = (function () {
+  'use strict';
+
+  const KEY = 'skillandyou.lms.v3';
+
+  // Nombre de ressources pré-marquées « terminées » par module
+  // (calibre la moyenne générale initiale à 13,88/20).
+  const SEED_COUNTS = { 1: 22, 2: 9, 3: 6, 4: 10 };
+
+  let state = load();
+
+  function defaults() {
+    const completed = {};
+    window.SY_COURSES.modules.forEach(function (m) {
+      const seed = SEED_COUNTS[m.id] || 0;
+      window.SY_COURSES.byModule(m.id).slice(0, seed).forEach(function (r) {
+        completed[r.file] = true;
+      });
+    });
+    return { completed: completed, tp3d: {}, cardAteliers: {}, lastActivity: null };
+  }
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (raw) {
+        const merged = Object.assign(defaults(), JSON.parse(raw));
+        cleanOrphans(merged);
+        return merged;
+      }
+    } catch (e) { /* stockage indisponible : état par défaut */ }
+    return defaults();
+  }
+
+  function cleanOrphans(s) {
+    Object.keys(s.completed).forEach(function (f) { if (!window.SY_COURSES.get(f)) delete s.completed[f]; });
+    Object.keys(s.tp3d).forEach(function (f) { if (!window.SY_COURSES.get(f)) delete s.tp3d[f]; });
+  }
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
+  }
+
+  function getState() { return state; }
+
+  function isCompleted(file) { return !!state.completed[file]; }
+
+  function toggleCompleted(file) {
+    if (!window.SY_COURSES.get(file)) return;
+    if (state.completed[file]) {
+      delete state.completed[file];
+      delete state.tp3d[file];
+    } else {
+      state.completed[file] = true;
+    }
+    state.lastActivity = new Date().toISOString();
+    save();
+  }
+
+  /** Statut affiché : Lu / À faire / Exercice / TP 3D. */
+  function statusOf(resource) {
+    if (state.completed[resource.file]) {
+      return state.tp3d[resource.file] ? 'tp3d' : 'lu';
+    }
+    return resource.type === 'exercices' ? 'exercice' : 'todo';
+  }
+
+  /** Statistiques d'un module : progression % et note /20. */
+  function moduleStats(moduleId) {
+    const resources = window.SY_COURSES.byModule(moduleId);
+    const total = resources.length;
+    const done = resources.filter(function (r) { return state.completed[r.file]; }).length;
+    const progress = total ? Math.round((done / total) * 100) : 0;
+    const note = total ? Math.round((done / total) * 2000) / 100 : 0;
+    return { total: total, done: done, progress: progress, note: note };
+  }
+
+  /** Moyenne générale /20 = moyenne des notes des 4 modules. */
+  function average() {
+    const notes = window.SY_COURSES.modules.map(function (m) { return moduleStats(m.id).note; });
+    const sum = notes.reduce(function (a, b) { return a + b; }, 0);
+    return Math.round((sum / notes.length) * 100) / 100;
+  }
+
+  /** Validation d'un TP 3D lié à une ressource de cours. */
+  function recordTp3d(file, score) {
+    if (!window.SY_COURSES.get(file)) return;
+    state.tp3d[file] = { score: score, date: new Date().toISOString() };
+    state.completed[file] = true;
+    state.lastActivity = new Date().toISOString();
+    save();
+  }
+
+  function getTp3d(file) { return state.tp3d[file] || null; }
+
+  /** Validation d'un atelier depuis une carte (badge de la carte). */
+  function recordCardAtelier(cardId, score) {
+    state.cardAteliers[cardId] = { score: score, date: new Date().toISOString() };
+    state.lastActivity = new Date().toISOString();
+    save();
+  }
+
+  function getCardAtelier(cardId) { return state.cardAteliers[cardId] || null; }
+
+  function validatedCount() {
+    return Object.keys(state.tp3d).length + Object.keys(state.cardAteliers).length;
+  }
+
+  function lastActivityLabel() {
+    if (!state.lastActivity) return 'Aucune activité pour le moment';
+    const d = new Date(state.lastActivity);
+    return 'le ' + d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) +
+      ' ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  return {
+    KEY: KEY,
+    getState: getState,
+    isCompleted: isCompleted,
+    toggleCompleted: toggleCompleted,
+    statusOf: statusOf,
+    moduleStats: moduleStats,
+    average: average,
+    recordTp3d: recordTp3d,
+    getTp3d: getTp3d,
+    recordCardAtelier: recordCardAtelier,
+    getCardAtelier: getCardAtelier,
+    validatedCount: validatedCount,
+    lastActivityLabel: lastActivityLabel
+  };
+})();
+
+(function () {
+  'use strict';
+
+  /* Chargement lazy de l'atelier 3D : Three.js n'est téléchargé
+     qu'à l'ouverture de l'atelier, pas sur l'accueil du portail. */
+  let __atelierApi = null;
+  let __atelierPromise = null;
+  function __loadAtelier() {
+    if (!__atelierPromise) {
+      __atelierPromise = import('./atelier3d.js').then(function (m) {
+        __atelierApi = m;
+        return m;
+      });
+    }
+    return __atelierPromise;
+  }
+
+/* ============================================================
    Skill & You — Point d'entrée ES module
    Interface « Ma Formation » (LMS), pages de cours (67 ressources)
    et routeur vers l'atelier 3D PC & OS.
    ============================================================ */
-import { mountAtelier, unmountAtelier, isAtelierMounted } from './atelier.js';
 
 const Data = window.SY_DATA;
 const Store = window.SYStore;
@@ -102,7 +258,7 @@ function courseRowHTML(r) {
       '</div>' +
       statusBadge(status) +
       '<div class="course-actions">' +
-        '<a class="btn btn-sm" href="./cours/' + r.file + '" target="_blank" rel="noopener" title="Ouvrir le PDF">📄 PDF</a>' +
+        '<a class="btn btn-sm" href="' + Courses.pdfUrl(r.file, r.drive) + '" target="_blank" rel="noopener" title="Ouvrir le PDF">📄 PDF</a>' +
         (r.atelier
           ? '<button class="btn btn-sm btn-primary" data-atelier-resource="' + r.file + '" data-scenario="' + r.atelier + '" data-card="' + module.cardId + '">🎮 TP 3D</button>'
           : '') +
@@ -121,8 +277,8 @@ function bindCourseRows(container, onChanged) {
   });
   container.querySelectorAll('[data-atelier-resource]').forEach(function (btn) {
     btn.addEventListener('click', function () {
-      location.hash = '#/atelier/' + btn.getAttribute('data-scenario') +
-        '?resource=' + encodeURIComponent(btn.getAttribute('data-atelier-resource')) +
+      location.hash = '#/atelier-3d?scenario=' + btn.getAttribute('data-scenario') +
+        '&resource=' + encodeURIComponent(btn.getAttribute('data-atelier-resource')) +
         '&card=' + btn.getAttribute('data-card');
     });
   });
@@ -189,7 +345,7 @@ function renderFormation() {
   });
   document.getElementById('header-calendar').addEventListener('click', showCalendarModal);
   document.getElementById('resume-btn').addEventListener('click', function () {
-    location.hash = '#/module/4';
+    location.hash = '#/cours/4';
   });
 }
 
@@ -292,7 +448,7 @@ function bindCardEvents(container) {
   container.querySelectorAll('[data-details]').forEach(function (btn) {
     btn.addEventListener('click', function () {
       const card = Data.getCard(btn.getAttribute('data-details'));
-      location.hash = '#/module/' + card.moduleId;
+      location.hash = '#/cours/' + card.moduleId;
     });
   });
   container.querySelectorAll('[data-moyenne]').forEach(function (btn) {
@@ -312,10 +468,10 @@ function bindCardEvents(container) {
     btn.addEventListener('click', function () {
       const card = Data.getCard(btn.getAttribute('data-atelier-card'));
       const module = Courses.getModule(card.moduleId);
-      const scenarioByModule = { 1: 'montage', 2: 'upgrade', 3: 'os', 4: 'diagnostic' };
+      const scenarioByModule = { 1: 'montage', 2: 'os', 3: 'os', 4: 'diagnostic' };
       const firstAtelier = Courses.byModule(card.moduleId).find(function (r) { return r.atelier; });
       const scenario = firstAtelier ? firstAtelier.atelier : scenarioByModule[card.moduleId];
-      location.hash = '#/atelier/' + scenario + '?card=' + card.id +
+      location.hash = '#/atelier-3d?scenario=' + scenario + '&card=' + card.id +
         (firstAtelier ? '&resource=' + encodeURIComponent(firstAtelier.file) : '');
     });
   });
@@ -467,7 +623,7 @@ function showNotifModal() {
   document.querySelectorAll('[data-notif-atelier]').forEach(function (btn) {
     btn.addEventListener('click', function () {
       closeModal();
-      location.hash = '#/atelier/' + btn.getAttribute('data-scenario') + '?resource=' + encodeURIComponent(btn.getAttribute('data-notif-atelier'));
+      location.hash = '#/atelier-3d?scenario=' + btn.getAttribute('data-scenario') + '&resource=' + encodeURIComponent(btn.getAttribute('data-notif-atelier'));
     });
   });
 }
@@ -501,35 +657,45 @@ function showAverageModal() {
   });
 }
 
-/* ---------- Atelier 3D PC & OS plein écran ---------- */
+/* ---------- Atelier 3D lazy-loadé (import dynamique) ---------- */
 function openAtelier(scenario, resourceId, cardId) {
   closeModal();
   appRoot.style.display = 'none';
   atelierRoot.hidden = false;
-  mountAtelier(atelierRoot, { scenario: scenario, resourceId: resourceId || null, cardId: cardId || null }, {
-    onExit: function () {
-      const r = resourceId ? Courses.get(resourceId) : null;
-      location.hash = r ? '#/module/' + r.module : '#/formation';
-    },
-    onReplay: function () { openAtelier(scenario, resourceId, cardId); },
-    onComplete: function (result) {
-      if (result.resourceId) {
-        Store.recordTp3d(result.resourceId, result.score);
-        toast('✅ TP 3D validé : ' + result.score + '/20 — moyenne générale : ' + fmtNote(Store.average()) + '/20', 'success');
-      } else if (result.cardId) {
-        Store.recordCardAtelier(result.cardId, result.score);
-        toast('✅ Atelier validé : ' + result.score + '/20', 'success');
+  atelierRoot.innerHTML = '<div class="atelier-loading"><p>Chargement de l’atelier 3D…</p></div>';
+  __loadAtelier().then(function (m) {
+    atelierRoot.innerHTML = '';
+    m.mountAtelier(atelierRoot, { scenario: scenario, resourceId: resourceId || null, cardId: cardId || null }, {
+      onExit: function () {
+        const r = resourceId ? Courses.get(resourceId) : null;
+        location.hash = r ? '#/cours/' + r.module : '#/formation';
+      },
+      onReplay: function () { openAtelier(scenario, resourceId, cardId); },
+      onComplete: function (result) {
+        if (result.resourceId) {
+          Store.recordTp3d(result.resourceId, result.score);
+          toast('✅ TP 3D validé : ' + result.score + '/20 — moyenne générale : ' + fmtNote(Store.average()) + '/20', 'success');
+        } else if (result.cardId) {
+          Store.recordCardAtelier(result.cardId, result.score);
+          toast('✅ Atelier validé : ' + result.score + '/20', 'success');
+        }
+      },
+      onModel: function (loaded) {
+        if (loaded) toast('Modèle 3D externe chargé depuis assets/models/', 'success');
+        else toast('Modèle procédural utilisé — déposez votre .glb dans assets/models/ pour le remplacer.', '');
       }
-    },
-    onModel: function (loaded) {
-      if (loaded) toast('Modèle 3D externe chargé depuis assets/models/', 'success');
-      else toast('Modèle procédural utilisé — déposez votre .glb dans assets/models/ pour le remplacer.', '');
-    }
+    });
+  }).catch(function () {
+    atelierRoot.innerHTML = '<div class="atelier-loading"><p>Impossible de charger l’atelier 3D.</p>' +
+      '<button class="btn btn-primary" id="atelier-retry">Réessayer</button> ' +
+      '<a class="btn" href="#/formation">← Ma Formation</a></div>';
+    const retry = document.getElementById('atelier-retry');
+    if (retry) retry.addEventListener('click', function () { openAtelier(scenario, resourceId, cardId); });
   });
 }
 
 function closeAtelier() {
-  if (isAtelierMounted()) unmountAtelier();
+  if (__atelierApi && __atelierApi.isAtelierMounted()) __atelierApi.unmountAtelier();
   atelierRoot.hidden = true;
   atelierRoot.innerHTML = '';
   appRoot.style.display = '';
@@ -549,14 +715,19 @@ function router() {
   const segs = parts[0].split('/').filter(Boolean);
   const params = new URLSearchParams(parts[1] || '');
 
-  if (segs[0] === 'atelier' && segs[1]) {
+  if (segs[0] === 'atelier-3d') {
+    openAtelier(params.get('scenario') || 'montage', params.get('resource'), params.get('card'));
+    return;
+  }
+
+  if (segs[0] === 'atelier' && segs[1]) { // compatibilité anciens liens
     openAtelier(segs[1], params.get('resource'), params.get('card'));
     return;
   }
 
   closeAtelier();
 
-  if (segs[0] === 'module' && segs[1]) {
+  if ((segs[0] === 'cours' || segs[0] === 'module') && segs[1]) {
     renderModulePage(parseInt(segs[1], 10));
     setActiveNav('phase2');
     window.scrollTo(0, 0);
@@ -580,3 +751,5 @@ document.getElementById('average-badge').addEventListener('click', showAverageMo
 
 window.addEventListener('hashchange', router);
 router();
+
+})();
