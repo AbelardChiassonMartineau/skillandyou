@@ -114,8 +114,8 @@ window.SY_DATA = (function () {
     }
   ];
 
-  // Modèle 3D externe optionnel : déposez votre .glb/.gltf dans assets/models/
-  const atelier = { model: './assets/models/pc-atelier.glb' };
+  // Modèle 3D externe optionnel : renseigner le chemin après avoir déposé le fichier.
+  const atelier = { model: null };
 
   function allCards() {
     const out = [];

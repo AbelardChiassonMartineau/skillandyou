@@ -4,8 +4,9 @@ Placez vos modèles 3D dans ce dossier pour remplacer le modèle procédural de 
 
 ## Comment ça marche
 
-- `js/data.js` → `atelier.model` définit le chemin du modèle chargé par l'atelier
-  (défaut : `./assets/models/pc-atelier.glb`).
+- `coursesData.js` → `SY_DATA.atelier.model` définit le chemin du modèle chargé par l'atelier.
+- Le chemin est **`null` par défaut** : aucun fichier externe n'est demandé et le modèle procédural est utilisé immédiatement.
+- Pour utiliser un modèle, déposez le fichier ici puis renseignez, par exemple, `model: './assets/models/pc-atelier.glb'`.
 - **Si le fichier existe et se charge** : il remplace la tour PC procédurale.
 - **Si le fichier est absent ou illisible** : le modèle procédural de secours
   (boîtier ouvert, carte mère, GPU, ventirad, RAM, alimentation, bureau, écran)
@@ -21,11 +22,11 @@ Placez vos modèles 3D dans ce dossier pour remplacer le modèle procédural de 
   (y = 0), centrée en (0, 0, -0,35).
 - **Orientation** : face ouverte vers +Z (côté caméra).
 - **Nœuds nommés (optionnel mais recommandé)** pour piloter le scénario dans le modèle externe :
-  `ram-old`, `ram-new`, `atx-cable`, `gpu`, `monitor-screen`.
-  S'ils sont présents, l'atelier les utilise pour les animations (RAM, câble, écran au boot).
+  `ram-stick`, `gpu`, `atx-cable`, `gpu-cable`, `sata-cable`, `ssd`, `monitor-screen`.
+  S'ils sont présents, l'atelier les utilise pour les animations et l'état des composants.
 - **Textures PBR** (metalness / roughness) pour un rendu style jeu de simulation.
 
 ## Post-traitements
 
-SSAO (ambient occlusion) et bloom sont actifs si les modules `vendor/postprocessing/`
-sont présents ; sinon le rendu direct est utilisé automatiquement.
+SSAO (ambient occlusion) et bloom sont actifs via `vendor/addons/postprocessing/` ;
+sinon le rendu direct est utilisé automatiquement.

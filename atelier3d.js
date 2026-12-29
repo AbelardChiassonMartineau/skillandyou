@@ -1218,7 +1218,10 @@ function syncVisuals(i) {
 /* ---------- Chargement du modèle externe (.glb/.gltf) ---------- */
 function loadExternalModel(i) {
   const url = window.SY_DATA && window.SY_DATA.atelier ? window.SY_DATA.atelier.model : null;
-  if (!url) return;
+  if (!url) {
+    if (i.callbacks.onModel) i.callbacks.onModel(false);
+    return;
+  }
   const loader = new GLTFLoader();
   loader.load(url, function (gltf) {
     if (i.disposed) return;
