@@ -299,6 +299,16 @@ function renderFormation() {
 
   view.innerHTML =
     '<div class="view-enter">' +
+    '<section class="lab-hero" aria-label="Atelier de montage PC">' +
+      '<div class="lab-hero-copy">' +
+        '<div class="lab-eyebrow"><span class="lab-dot"></span> LABORATOIRE INTERACTIF</div>' +
+        '<h2>Atelier de montage PC</h2>' +
+        '<p>Explorez les composants, assemblez votre machine et prenez en main un véritable établi virtuel.</p>' +
+        '<a class="lab-cta" href="#/atelier-3d?scenario=montage">Ouvrir l’atelier 3D <span aria-hidden="true">↗</span></a>' +
+      '</div>' +
+      '<div class="lab-hero-art"><div class="lab-preview" aria-hidden="true"></div>' +
+        '<span class="lab-art-label"><i></i> MODÈLE 3D · PBR</span></div>' +
+    '</section>' +
     '<div class="formation-header">' +
       '<div>' +
         '<h1 class="page-title">Ma Formation</h1>' +

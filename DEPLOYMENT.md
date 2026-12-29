@@ -7,21 +7,22 @@ Branche servie : `vibe/skill-and-you-d8505c` à la racine `/`.
 
 ```bash
 BASE=https://abelardchiassonmartineau.github.io/skillandyou
-for p in "" styles.css app.js coursesData.js atelier3d.js vendor/three.module.js; do
+for p in "" styles.css app.js coursesData.js atelier3d.js pc-model.js preview.js serve.cjs vendor/three.module.js vendor/addons/geometries/RoundedBoxGeometry.js; do
   curl -s -o /dev/null -w "$p → HTTP %{http_code}\n" "$BASE/$p"
 done
 # Après ajout des PDF :
 curl -s -o /dev/null -w "PDF → HTTP %{http_code}\n" "$BASE/cours/02530GR001SY.PDF"
 ```
 
-Attendu : **200** pour tous. `atelier3d.js` et `vendor/` ne sont demandés
-**qu'à l'ouverture de l'atelier** (chargement lazy).
+Attendu : **200** pour tous. `atelier3d.js`, `pc-model.js` et `vendor/` ne sont
+pas demandés par le LMS initial ; ils sont chargés à l'ouverture de l'atelier.
+`preview.js` reste un module optionnel non importé par la page d'accueil.
 
 ## 2. Console / réseau (DevTools)
 
-- **Accueil** : l'onglet Réseau ne doit charger **ni `atelier3d.js` ni `three.module.js`**.
+- **Accueil** : l'onglet Réseau ne doit charger **ni `atelier3d.js`, ni `pc-model.js`, ni `preview.js`, ni `three.module.js`**.
 - **Ouverture d'un atelier** (`#/atelier-3d?scenario=diagnostic`) : `atelier3d.js`,
-  `vendor/three.module.js` et les addons sont chargés en **200**.
+  `vendor/three.module.js`, `pc-model.js` et les addons sont chargés en **200**.
 - **Console** : aucune erreur. Si une erreur de module apparaît, vérifier les
   chemins `./` et la **casse Linux** des fichiers.
 - **Rechargement** sur `#/cours/2` et `#/atelier-3d?scenario=diagnostic` :

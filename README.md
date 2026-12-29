@@ -20,9 +20,9 @@ Portail de formation **« Ma Formation »** du **technicien informatique de prox
 - Les PDF ne sont pas inclus dans le dépôt : voir [`cours/README.md`](cours/README.md) pour les noms exacts. Pour les héberger ailleurs, renseigner `config.driveBase` dans `coursesData.js` ou utiliser la propriété `drive` d'une ressource.
 
 ### Atelier 3D PC & OS
-- **Chargement lazy** : `app.js` importe `atelier3d.js` uniquement à l'ouverture de l'atelier ; Three.js et ses addons ne sont donc pas téléchargés sur l'accueil.
+- **Chargement lazy** : `app.js` importe `atelier3d.js` uniquement à l'ouverture de l'atelier ; Three.js, `pc-model.js` et ses addons ne sont donc pas téléchargés sur l'accueil. Le hero PC Lab est statique et ne charge pas `preview.js`.
 - **Rendu PBR** : `ACESFilmicToneMapping`, `PCFSoftShadowMap`, environnement réflexif **PMREMGenerator + RoomEnvironment**, bureau bois, mur atelier et moniteur à texture Canvas dynamique.
-- **Modèles** : chargement `.glb/.gltf` via `GLTFLoader` + **fallback procédural détaillé** (boîtier, carte mère, CPU + ventirad, RAM, GPU PCIe, alimentation, SSD/HDD, câbles ATX/PCIe/SATA).
+- **Modèles** : modèle procédural détaillé dans `pc-model.js`, chargement `.glb/.gltf` optionnel via `GLTFLoader` + **fallback procédural** (boîtier, carte mère, CPU + ventirad, RAM, GPU PCIe, alimentation, SSD/HDD, câbles ATX/PCIe/SATA).
 - **Moteur matériel** : compatibilité RAM, alimentation (watts), câbles, température/throttling, codes POST/BIOS, commandes de diagnostic et brouillon de ticket.
 - **Écran OS interactif** (clic sur le moniteur ou **Zoom Écran**) avec 4 onglets :
   - **BIOS / UEFI** : détection RAM/stockage, ordre de boot, XMP ;
@@ -46,8 +46,12 @@ styles.css            Thèmes LMS + cours + atelier + écran OS
 app.js                LMS classique, routeur hash et chargement lazy de l'atelier
 coursesData.js        Cartes, phases et les 67 ressources PDF
 atelier3d.js          Module ES lazy : scène 3D, moteur PC, OS, HUD et scénarios
+pc-model.js           Modèle procédural détaillé chargé avec l'atelier
+preview.js            Aperçu autonome optionnel, non importé par le LMS
+serve.cjs             Serveur statique local optionnel (127.0.0.1)
+DEMARRAGE.md          Guide de lancement local et de lazy loading
 vendor/               Three.js ES modules + addons (OrbitControls, GLTFLoader,
-                      RoomEnvironment, post-traitements)
+                      RoomEnvironment, RoundedBoxGeometry, post-traitements)
 cours/                ← Déposez les 67 PDF ici (liste dans son README)
 assets/models/        ← Déposez vos .glb/.gltf ici
 DEPLOYMENT.md         Checklist de vérification post-déploiement
@@ -62,7 +66,7 @@ python3 -m http.server 8000
 # puis http://localhost:8000
 ```
 
-Sur GitHub Pages : **Settings → Pages → Deploy from a branch**, branche servie à la racine (`/`). Three.js est vendorisé en ES modules dans `vendor/`, aucune dépendance CDN n'est requise. Le LMS utilise des scripts classiques pour son rendu initial ; seul `atelier3d.js` est un module ES importé à la demande.
+Sur GitHub Pages : **Settings → Pages → Deploy from a branch**, branche servie à la racine (`/`). Three.js est vendorisé en ES modules dans `vendor/`, aucune dépendance CDN n'est requise. Le LMS utilise des scripts classiques pour son rendu initial ; les modules 3D (`atelier3d.js`, `pc-model.js` et les addons) sont importés à la demande, tandis que `preview.js` n'est pas importé par le LMS.
 
 ## Vérification
 

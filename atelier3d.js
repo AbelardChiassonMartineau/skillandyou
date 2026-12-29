@@ -15,6 +15,7 @@ import { ShaderPass } from './vendor/addons/postprocessing/ShaderPass.js';
 import { SSAOPass } from './vendor/addons/postprocessing/SSAOPass.js';
 import { UnrealBloomPass } from './vendor/addons/postprocessing/UnrealBloomPass.js';
 import { GammaCorrectionShader } from './vendor/addons/shaders/GammaCorrectionShader.js';
+import { buildDetailedCase } from './pc-model.js';
 
 /* ============================================================
    Skill & You — Moteur matériel PC & OS (logique pure, ES module)
@@ -1008,8 +1009,8 @@ function createOSScreen(engine, scenario, callbacks) {
 let inst = null;
 
 const PRESETS = {
-  overview: { pos: [2.6, 1.9, 3.0], target: [0, 0.6, -0.3] },
-  interior: { pos: [0.9, 1.05, 1.3], target: [0, 0.7, -0.35] },
+  overview: { pos: [1.65, 1.45, 2.45], target: [0, 0.65, -0.35] },
+  interior: { pos: [0.55, 0.98, 1.12], target: [0, 0.72, -0.35] },
   screen: { pos: [-1.75, 0.8, 0.9], target: [-1.75, 0.65, -0.55] }
 };
 
@@ -1103,7 +1104,7 @@ function create(container, options, callbacks) {
   i.renderer.setSize(width, height);
   i.renderer.outputEncoding = THREE.sRGBEncoding;
   i.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  i.renderer.toneMappingExposure = 1.1;
+  i.renderer.toneMappingExposure = 1.05;
   i.renderer.shadowMap.enabled = true;
   i.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -1149,7 +1150,13 @@ function create(container, options, callbacks) {
   // Environnement procédural
   SYScene.buildRoom(i.scene);
   SYScene.buildDeskSetup(i.scene);
-  i.pcCase = SYScene.buildPCCase(i.scene, [0, 0, -0.35], 0, {}, i.fans);
+  i.pcCase = buildDetailedCase(i.scene, [0, 0, -0.35], 0, {}, i.fans);
+  const rim = new THREE.PointLight(0x55dfd0, 2.2, 4);
+  rim.position.set(1.0, 1.65, -0.5);
+  i.scene.add(rim);
+  const softbox = new THREE.DirectionalLight(0xffe6c6, 1.3);
+  softbox.position.set(-2, 3, 3);
+  i.scene.add(softbox);
   i.screenMesh = i.scene.getObjectByName('monitor-screen');
   i.offTexture = i.screenMesh.userData.off;
   i.ramMesh = i.scene.getObjectByName('ram-stick');
