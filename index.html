@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Skill &amp; You — Ma Formation | Technicien informatique de proximité</title>
+  <meta name="description" content="Skill & You : portail de formation du technicien informatique de proximité — 67 cours PDF, progression sauvegardée et atelier 3D PC & OS interactif." />
+
+  <!-- OpenGraph / réseaux sociaux -->
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="fr_FR" />
+  <meta property="og:site_name" content="Skill & You" />
+  <meta property="og:title" content="Skill & You — Ma Formation | Technicien informatique de proximité" />
+  <meta property="og:description" content="67 cours PDF, progression sauvegardée et atelier 3D PC & OS interactif pour le technicien informatique de proximité." />
+  <meta property="og:url" content="https://abelardchiassonmartineau.github.io/skillandyou/" />
+  <meta name="twitter:card" content="summary" />
+
+  <!-- Styles application + atelier 3D + écran OS -->
+  <link rel="stylesheet" href="./styles.css" />
+
+  <!-- Importmap : utile uniquement pour l'atelier 3D lazy-loadé (module atelier3d.js) -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three.module.js"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <!-- Barre latérale fixe : logo & et navigation -->
+    <aside id="sidebar">
+      <a href="#/formation" class="brand" title="Skill & You">
+        <span class="brand-badge">&amp;</span>
+      </a>
+      <nav id="main-nav" aria-label="Navigation principale">
+        <a href="#/formation" data-nav="home" class="nav-icon-btn" title="Ma Formation">🏠</a>
+        <a href="#/formation?phase=2" data-nav="phase2" class="nav-icon-btn" title="Phase 2 — Support utilisateur">🎯</a>
+        <a href="#/formation?phase=1" data-nav="phase1" class="nav-icon-btn" title="Phase 1 — Fondamentaux">📝</a>
+        <a href="#/formation?phase=3" data-nav="phase3" class="nav-icon-btn" title="Phase 3 — Parc informatique">🎓</a>
+        <a href="#/formation?phase=4" data-nav="phase4" class="nav-icon-btn" title="Phase 4 — Perfectionnement">👥</a>
+      </nav>
+      <button id="help-btn" class="nav-icon-btn nav-bottom" title="Aide">❓</button>
+    </aside>
+
+    <!-- Zone principale LMS -->
+    <div id="main">
+      <header id="topbar">
+        <div id="average-badge" class="average-badge" title="Moyenne générale"></div>
+        <div class="topbar-actions">
+          <button id="calendar-btn" class="icon-btn" title="Calendrier">📅</button>
+          <button id="badges-btn" class="icon-btn" title="Badges">⭐</button>
+          <button id="notif-btn" class="icon-btn" title="Notifications">🔔</button>
+          <button id="topbar-help-btn" class="icon-btn" title="Aide">❔</button>
+          <button id="avatar-btn" class="avatar" title="Profil">A</button>
+        </div>
+      </header>
+      <main id="view" tabindex="-1">
+        <!-- Contenu de secours statique : évite une coquille vide si le JS est bloqué -->
+        <div class="card section-card">
+          <h1 class="page-title">Skill &amp; You</h1>
+          <p class="page-sub">TP - Technicien informatique de proximité</p>
+          <p>Chargement de votre formation… Si cette page reste bloquée, activez JavaScript ou rechargez la page.</p>
+          <noscript><p>JavaScript est désactivé : activez-le pour accéder aux cours et à l'atelier 3D.</p></noscript>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Atelier 3D plein écran (module lazy-loadé par app.js) -->
+  <div id="atelier-root" hidden></div>
+
+  <div id="modal-root"></div>
+  <div id="toast-root" aria-live="polite"></div>
+
+  <!-- Données (67 cours + cartes) puis application classique :
+       le LMS se rend immédiatement, sans attendre Three.js. -->
+  <script src="./coursesData.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
